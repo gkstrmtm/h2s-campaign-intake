@@ -1,0 +1,10 @@
+.git/
+.vscode/
+node_modules/
+
+# Large historical workspace artifacts; not needed to run CRM
+h2s-bundles-workspace/
+
+# Local env
+.env
+.env.*

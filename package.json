@@ -7,12 +7,16 @@
     "node": ">=18"
   },
   "scripts": {
-    "dev": "vercel dev",
-    "deploy": "vercel --prod"
+    "dev": "node scripts/local-dev.mjs",
+    "vercel:dev": "vercel dev",
+    "deploy": "vercel --prod",
+    "env:pull": "vercel env pull .env.local",
+    "env:ls": "vercel env ls"
   },
   "dependencies": {
     "@sendgrid/mail": "^8.1.6",
     "@supabase/supabase-js": "^2.83.0",
+    "openai": "^4.80.1",
     "twilio": "^5.10.6"
   }
 }

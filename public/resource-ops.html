@@ -1,0 +1,4378 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Home2Smart | Journey Builder (Internal) v2.1</title>
+  <meta name="robots" content="noindex,nofollow" />
+
+  <style>
+    :root {
+      /* DESIGN TOKENS */
+      
+      /* Typography */
+      --font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+      
+      --text-xs: 11px;
+      --text-sm: 12px;
+      --text-base: 13px;
+      --text-lg: 14px;
+      --text-xl: 16px;
+      --text-2xl: 20px;
+      
+      --weight-normal: 400;
+      --weight-medium: 500;
+      --weight-bold: 600;
+      
+      --leading-tight: 1.25;
+      --leading-normal: 1.45;
+      
+      /* Spacing */
+      --space-4: 4px;
+      --space-8: 8px;
+      --space-12: 12px;
+      --space-16: 16px;
+      --space-24: 24px;
+      --space-32: 32px;
+      
+      /* Radius */
+      --radius-sm: 8px;
+      --radius-base: 12px;
+      --radius-lg: 16px;
+      
+      /* Borders */
+      --border-width: 1px;
+      
+      /* LIGHT MODE (default) */
+      --surface-base: #f8f9fb;
+      --surface-panel: #ffffff;
+      --surface-card: #f8f9fb;
+      --surface-input: #ffffff;
+      --surface-elevated: #ffffff;
+      
+      --border-color: #e2e5ea;
+      --border-color-strong: #c7cdd6;
+      
+      --text-primary: #1a1f29;
+      --text-secondary: #5a6475;
+      --text-tertiary: #8891a3;
+      
+      --accent-primary: #4a9eff;
+      --accent-secondary: #3d85d9;
+      --accent-muted: rgba(74,158,255,0.12);
+      
+      --state-success: #2ad17a;
+      --state-warning: #fbbf24;
+      --state-danger: #ef4444;
+      --state-active: #4a9eff;
+      --state-draft: #fbbf24;
+      --state-muted: rgba(0,0,0,0.28);
+      
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.04);
+      --shadow-lg: 0 10px 15px rgba(0,0,0,0.08), 0 4px 6px rgba(0,0,0,0.04);
+      
+      --scrollbar-track: #f1f3f5;
+      --scrollbar-thumb: #c1c8d1;
+      --scrollbar-thumb-hover: #a8b0bb;
+    }
+
+    [data-theme="dark"] {
+      --surface-base: #0f1419;
+      --surface-panel: #1a1f29;
+      --surface-card: #232932;
+      --surface-input: #1a1f29;
+      --surface-elevated: #2a3140;
+      
+      --border-color: #2e3441;
+      --border-color-strong: #3d4555;
+      
+      --text-primary: #e8eaed;
+      --text-secondary: #b3b8c2;
+      --text-tertiary: #7e8694;
+      
+      --accent-primary: #5ba3ff;
+      --accent-secondary: #4a9eff;
+      --accent-muted: rgba(91,163,255,0.15);
+      
+      --state-success: #34d88a;
+      --state-warning: #fcd34d;
+      --state-danger: #f87171;
+      --state-active: #5ba3ff;
+      --state-draft: #fcd34d;
+      --state-muted: rgba(255,255,255,0.28);
+      
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.20), 0 1px 2px rgba(0,0,0,0.15);
+      --shadow-md: 0 4px 6px rgba(0,0,0,0.18), 0 2px 4px rgba(0,0,0,0.12);
+      --shadow-lg: 0 10px 15px rgba(0,0,0,0.25), 0 4px 6px rgba(0,0,0,0.15);
+      
+      --scrollbar-track: #1a1f29;
+      --scrollbar-thumb: #3d4555;
+      --scrollbar-thumb-hover: #4d5668;
+    }
+
+    * { box-sizing: border-box; }
+    /* SCROLLBARS */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 6px;
+      border: 2px solid var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font-family);
+      font-size: var(--text-base);
+      font-weight: var(--weight-normal);
+      line-height: var(--leading-normal);
+      background: var(--surface-base);
+      color: var(--text-primary);
+      position: relative;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    /* COMPONENT: TOP BAR */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-16);
+      padding: var(--space-12) var(--space-16);
+      border-bottom: var(--border-width) solid var(--border-color);
+      background: var(--surface-panel);
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+    .topLeft { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+    .context {
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      display: flex;
+      align-items: center;
+      gap: var(--space-8);
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+    }
+    .breadcrumb > span { white-space: nowrap; }
+    .breadcrumb > .sep { color: var(--text-tertiary); font-weight: 300; }
+    .topRight { display: flex; gap: var(--space-8); align-items: center; }
+    
+    .statusIndicators {
+      display: flex;
+      gap: var(--space-12);
+      align-items: center;
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+    }
+    .statusDot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: var(--space-4);
+    }
+    .statusDot.live { background: var(--state-success); }
+    .statusDot.draft { background: var(--state-warning); }
+    
+    .stateBlock {
+      display: none;
+    }
+    .stateRow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-12);
+      line-height: var(--leading-tight);
+    }
+    .stateLabel {
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      white-space: nowrap;
+    }
+    .stateValue {
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .stateValue.warn { color: #fbbf24; }
+    .stateValue.ok { color: #2ad17a; }
+    .stateValue.clickable {
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+    .stateValue.clickable:hover { color: var(--state-active); }
+
+    /* COMPONENT: BUTTONS */
+    .btn {
+      appearance: none;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-color-strong);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      padding: var(--space-12) var(--space-16);
+      cursor: pointer;
+      font-family: var(--font-family);
+      font-weight: var(--weight-bold);
+      font-size: var(--text-base);
+      line-height: var(--leading-tight);
+      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .btn:hover { 
+      border-color: var(--border-color-strong);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+    .btn:disabled { 
+      opacity: 0.40; 
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border-color: var(--accent-primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(74,158,255,0.25);
+    }
+    .btn.primary:hover {
+      background: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary));
+      border-color: var(--accent-secondary);
+      box-shadow: 0 4px 12px rgba(74,158,255,0.35);
+      transform: translateY(-2px);
+    }
+    .btn.primary:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(74,158,255,0.25);
+    }
+    .btn.small {
+      padding: var(--space-8) var(--space-12);
+      font-size: var(--text-sm);
+    }
+    .btn.ghost {
+      background: transparent;
+      border-color: var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    /* COMPONENT: CHIPS / BADGES */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-4) var(--space-8);
+      border-radius: 999px;
+      border: var(--border-width) solid var(--border-color-strong);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-bold);
+      line-height: var(--leading-tight);
+      white-space: nowrap;
+    }
+    .chip.ok {
+      border-color: rgba(42,209,122,0.35);
+      background: rgba(42,209,122,0.08);
+      color: var(--text-primary);
+    }
+    .chip.warn {
+      border-color: rgba(251,191,36,0.35);
+      background: rgba(251,191,36,0.08);
+      color: var(--text-primary);
+    }
+    .chip.bad {
+      border-color: rgba(239,68,68,0.35);
+      background: rgba(239,68,68,0.08);
+      color: var(--text-primary);
+    }
+
+    /* COMPONENT: MENUS */
+    .menuWrap { position: relative; }
+    .menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + var(--space-8));
+      min-width: 260px;
+      background: var(--surface-panel);
+      border: var(--border-width) solid var(--border-color-strong);
+      border-radius: var(--radius-base);
+      padding: var(--space-12);
+      display: none;
+      z-index: 10;
+    }
+    .menu[aria-hidden="false"] { display: block; }
+    .menuTitle {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      font-weight: var(--weight-bold);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin: var(--space-8) 0 var(--space-8);
+    }
+    .menuTitle:first-child { margin-top: 0; }
+    .menuItem {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-12);
+      padding: var(--space-12);
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-weight: var(--weight-bold);
+      font-size: var(--text-base);
+      margin-bottom: var(--space-8);
+      text-align: left;
+      transition: border-color 150ms;
+    }
+    .menuItem:last-child { margin-bottom: 0; }
+    .menuItem:hover { border-color: var(--border-color-strong); }
+
+    /* LAYOUT: WORKSPACE */
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr 400px;
+      gap: var(--space-16);
+      padding: var(--space-16);
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .topRight { flex-wrap: wrap; justify-content: flex-end; }
+    }
+
+    /* COMPONENT: PANEL */
+    .panel {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-panel);
+      padding: var(--space-16);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      max-height: 100%;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .panelHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-12);
+      margin-bottom: var(--space-16);
+      flex-shrink: 0;
+    }
+    .panelBody {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .panelTitle {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      line-height: var(--leading-tight);
+      color: var(--text-primary);
+      margin: 0;
+    }
+    .meta {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+    }
+
+    /* COMPONENT: LINKS */
+    .link {
+      color: var(--state-active);
+      text-decoration: none;
+      font-weight: var(--weight-medium);
+      cursor: pointer;
+    }
+    .link:hover {
+      text-decoration: underline;
+    }
+
+    /* COMPONENT: ALERTS */
+    .alert {
+      padding: var(--space-12);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+      line-height: var(--leading-normal);
+      border-left: 3px solid;
+    }
+    .alert.warn {
+      background: rgba(251, 191, 36, 0.1);
+      border-color: #fbbf24;
+      color: var(--text-primary);
+    }
+    .alert.error {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: #ef4444;
+      color: var(--text-primary);
+    }
+
+    /* ANALYTICS COMPONENTS */
+    .kpiStrip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: var(--space-12);
+      padding: var(--space-16);
+      background: var(--surface-panel);
+      border-radius: var(--radius-base);
+      border: 1px solid var(--border-color);
+    }
+    .kpiCard {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+    .kpiLabel {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .kpiValue {
+      font-size: var(--text-2xl);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    .kpiSample {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+    }
+
+    .funnelView {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-8);
+    }
+    .funnelStage {
+      display: flex;
+      align-items: center;
+      gap: var(--space-12);
+      padding: var(--space-12);
+      background: var(--surface-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+    .funnelBar {
+      flex: 1;
+      height: 32px;
+      background: var(--surface-base);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      position: relative;
+    }
+    .funnelFill {
+      height: 100%;
+      background: linear-gradient(90deg, rgba(77,163,255,0.3), rgba(77,163,255,0.6));
+      transition: width 300ms;
+    }
+    .funnelLabel {
+      min-width: 100px;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--text-primary);
+    }
+    .funnelValue {
+      min-width: 80px;
+      text-align: right;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+    }
+
+    .perfTable {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-base);
+      overflow: hidden;
+    }
+    .perfRow {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr 100px;
+      gap: var(--space-12);
+      padding: var(--space-12);
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--surface-card);
+    }
+    .perfRow:last-child { border-bottom: none; }
+    .perfRow.header {
+      background: var(--surface-panel);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-bold);
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .perfRow:not(.header):hover {
+      background: var(--surface-panel);
+    }
+    .perfCell {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+    .perfCell.primary {
+      font-weight: var(--weight-medium);
+      color: var(--text-primary);
+    }
+    .perfCell.mono {
+      font-family: monospace;
+      font-size: var(--text-xs);
+    }
+
+    /* COMPONENT: FORM INPUTS */
+    .input, .select, .textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: var(--space-12);
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-input);
+      color: var(--text-primary);
+      outline: none;
+      font-family: var(--font-family);
+      font-size: var(--text-base);
+      font-weight: var(--weight-normal);
+      line-height: var(--leading-tight);
+      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+    .select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background: linear-gradient(135deg, var(--surface-elevated) 0%, var(--surface-panel) 100%);
+      background-image: 
+        linear-gradient(135deg, var(--surface-elevated) 0%, var(--surface-panel) 100%),
+        url("data:image/svg+xml,%3Csvg width='14' height='8' viewBox='0 0 14 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L7 7L13 1' stroke='%234a9eff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat, no-repeat;
+      background-position: 0 0, right var(--space-12) center;
+      background-size: 100% 100%, auto;
+      padding-right: calc(var(--space-12) + 32px);
+      cursor: pointer;
+      position: relative;
+      font-weight: var(--weight-medium);
+      box-shadow: 
+        inset 0 1px 0 rgba(255,255,255,0.1),
+        inset 0 -1px 2px rgba(0,0,0,0.08),
+        0 1px 3px rgba(0,0,0,0.06);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+    }
+    .select:hover {
+      background: linear-gradient(135deg, var(--surface-panel) 0%, var(--surface-elevated) 100%);
+      background-image: 
+        linear-gradient(135deg, var(--surface-panel) 0%, var(--surface-elevated) 100%),
+        url("data:image/svg+xml,%3Csvg width='14' height='8' viewBox='0 0 14 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L7 7L13 1' stroke='%235ba3ff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat, no-repeat;
+      background-position: 0 0, right var(--space-12) center;
+      background-size: 100% 100%, auto;
+      border-color: var(--accent-primary);
+      box-shadow: 
+        inset 0 1px 0 rgba(255,255,255,0.15),
+        0 2px 8px rgba(74,158,255,0.15),
+        0 0 0 1px rgba(74,158,255,0.2);
+      transform: translateY(-1px);
+    }
+    .select:active {
+      transform: scale(0.99) translateY(0);
+      background: linear-gradient(135deg, var(--surface-base) 0%, var(--surface-input) 100%);
+      background-image: 
+        linear-gradient(135deg, var(--surface-base) 0%, var(--surface-input) 100%),
+        url("data:image/svg+xml,%3Csvg width='14' height='8' viewBox='0 0 14 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L7 7L13 1' stroke='%234a9eff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat, no-repeat;
+      background-position: 0 0, right var(--space-12) center;
+      background-size: 100% 100%, auto;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .select:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 
+        inset 0 1px 0 rgba(255,255,255,0.1),
+        0 0 0 3px rgba(74, 158, 255, 0.15), 
+        0 4px 12px rgba(74,158,255,0.2);
+      outline: none;
+      transform: translateY(-1px);
+    }
+    
+    /* Enhanced dropdown option styling with theme support */
+    [data-theme="light"] .select option {
+      background: #ffffff;
+      color: #1a1f29;
+      padding: 10px 12px;
+      font-weight: 500;
+    }
+    
+    [data-theme="dark"] .select option {
+      background: #1a1f29;
+      color: #e8eaed;
+      padding: 10px 12px;
+      font-weight: 500;
+    }
+    
+    .select option:hover {
+      background: rgba(74,158,255,0.12);
+    }
+    
+    .select option:checked,
+    .select option:focus {
+      background: linear-gradient(135deg, #4a9eff 0%, #3d85d9 100%);
+      color: white;
+      font-weight: 600;
+    }
+    .input:focus, .select:focus, .textarea:focus { 
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.15), 0 2px 8px rgba(74,158,255,0.1);
+      transform: translateY(-1px);
+    }
+    .textarea { resize: vertical; line-height: var(--leading-normal); }
+    label {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      font-weight: var(--weight-bold);
+      letter-spacing: 0.2px;
+      margin-bottom: var(--space-4);
+    }
+    .help {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      line-height: var(--leading-normal);
+    }
+
+    /* LIBRARY */
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .tabBtn {
+      flex: 1;
+      padding: var(--space-12);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 150ms, border-color 150ms;
+    }
+    .tabBtn:hover { color: var(--text-primary); }
+    .tabBtn[aria-selected="true"] {
+      color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+      font-weight: var(--weight-bold);
+    }
+
+    .railList {
+      border: var(--border-width) solid var(--border-color);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-12);
+      padding: var(--space-12);
+      border-bottom: var(--border-width) solid var(--border-color);
+      cursor: pointer;
+      transition: background 120ms;
+    }
+    .row:last-child { border-bottom: 0; }
+    .row:hover { background: rgba(255,255,255,0.04); }
+    .row.isActive { background: rgba(77,163,255,0.08); }
+    .rowMain { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+    .rowName {
+      font-size: var(--text-base);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rowMeta {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bottomAction {
+      margin-top: var(--space-12);
+      flex-shrink: 0;
+    }
+
+    /* TIMELINE */
+    .timelineHeader {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-12);
+      margin-bottom: var(--space-16);
+      flex-shrink: 0;
+    }
+    .timelineTitle { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+    .timelineTitle .h {
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+      line-height: var(--leading-tight);
+      margin: 0;
+    }
+    .timelineTitle .m {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+    }
+
+    .timeGroup { margin-top: var(--space-16); position: relative; padding-left: var(--space-24); }
+    .timeGroup::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: -16px;
+      width: 2px;
+      background: var(--border-color);
+    }
+    .timeGroup:last-child::before { bottom: 0; }
+    .tgHeader {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-12);
+      margin-bottom: var(--space-12);
+      position: relative;
+    }
+    .tgHeader::before {
+      content: '';
+      position: absolute;
+      left: -30px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--surface-card);
+      border: 2px solid var(--border-color-strong);
+    }
+    .tgName {
+      font-size: var(--text-base);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+    }
+    .tgMeta {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+    }
+    .tgCount {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 10px;
+      background: var(--surface-base);
+      border: 1px solid var(--border-color);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-bold);
+      color: var(--text-secondary);
+    }
+    .emptyGroupPrompt {
+      padding: var(--space-32) var(--space-24);
+      text-align: center;
+      border-radius: var(--radius-base);
+      border: 2px dashed var(--border-color);
+      background: var(--surface-base);
+      color: var(--text-tertiary);
+      font-size: var(--text-base);
+      margin-bottom: var(--space-12);
+      cursor: pointer;
+      transition: all 150ms;
+    }
+    .emptyGroupPrompt::before {
+      content: '\1F4CB';
+      display: block;
+      font-size: 32px;
+      margin-bottom: var(--space-12);
+      opacity: 0.5;
+    }
+    .emptyGroupPrompt:hover {
+      border-color: var(--accent-primary);
+      background: var(--accent-muted);
+      color: var(--accent-primary);
+    }
+
+    /* COMPONENT: STEP CARD */
+    .stepCard {
+      width: 100%;
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      padding: var(--space-12);
+      display: grid;
+      gap: var(--space-8);
+      margin-bottom: var(--space-12);
+      cursor: pointer;
+      transition: border-color 150ms;
+    }
+    .stepCard:hover { border-color: var(--border-color-strong); }
+    .stepCard.isSelected {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px var(--accent-muted);
+      background: var(--accent-muted);
+    }
+
+    .stepTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
+    .stepLeft { min-width: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+    .stepTitleText {
+      font-weight: var(--weight-medium);
+      font-size: var(--text-base);
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stepResourceRef {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      font-family: monospace;
+    }
+    .stepSummary {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: var(--leading-normal);
+    }
+    .miniMetrics {
+      display: flex;
+      gap: var(--space-16);
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border-color);
+    }
+    .miniMetrics span { white-space: nowrap; }
+
+    .badge {
+      display: inline-flex;
+      padding: var(--space-4) var(--space-8);
+      border-radius: 999px;
+      border: var(--border-width) solid var(--border-color);
+      background: transparent;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-bold);
+      color: var(--text-secondary);
+      width: fit-content;
+      line-height: var(--leading-tight);
+    }
+
+    .stepTitleText {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stepSummary {
+      font-size: var(--text-base);
+      font-weight: var(--weight-normal);
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      -webkit-box-orient: vertical;
+    }
+    .miniMetrics {
+      display: flex;
+      gap: var(--space-12);
+      flex-wrap: wrap;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+    }
+
+    .kebabBtn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kebabGlyph {
+      font-size: var(--text-xl);
+      line-height: var(--leading-tight);
+      color: var(--text-secondary);
+    }
+    .cardMenuWrap { position: relative; }
+    .cardMenu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + var(--space-8));
+      min-width: 190px;
+      background: var(--surface-panel);
+      border: var(--border-width) solid var(--border-color-strong);
+      border-radius: var(--radius-base);
+      padding: var(--space-12);
+      display: none;
+      z-index: 12;
+    }
+    .cardMenu[aria-hidden="false"] { display: block; }
+    .cardMenuItem {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-12);
+      padding: var(--space-12);
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-weight: var(--weight-bold);
+      font-size: var(--text-base);
+      margin-bottom: var(--space-8);
+      text-align: left;
+      transition: border-color 150ms;
+    }
+    .cardMenuItem:last-child { margin-bottom: 0; }
+    .cardMenuItem:hover { border-color: var(--border-color-strong); }
+
+    .stepTools { display: flex; gap: var(--space-8); align-items: center; }
+    .handle {
+      color: var(--text-tertiary);
+      font-size: var(--text-lg);
+      user-select: none;
+    }
+
+    .addFollowup {
+      border: var(--border-width) dashed var(--border-color);
+      border-radius: var(--radius-base);
+      padding: var(--space-16);
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      font-weight: var(--weight-bold);
+      font-size: var(--text-base);
+      transition: border-color 150ms;
+    }
+    .addFollowup:hover { border-color: var(--border-color-strong); }
+    .addFollowup .sub {
+      display: block;
+      margin-top: var(--space-8);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      font-size: var(--text-sm);
+    }
+
+    /* THREAD PREVIEW */
+    .thread { display: grid; gap: var(--space-12); }
+    .threadItem {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      padding: var(--space-12);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-12);
+      transition: border-color 150ms;
+    }
+    .threadItem:hover { border-color: var(--border-color-strong); }
+    .threadTop {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-12);
+    }
+    .threadWhen {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+    }
+    .webCardPreview {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: rgba(255,255,255,0.03);
+      padding: var(--space-12);
+    }
+    .smsBubble {
+      border-radius: var(--radius-lg);
+      border: var(--border-width) solid rgba(77,163,255,0.30);
+      background: rgba(77,163,255,0.08);
+      padding: var(--space-12) var(--space-16);
+      color: var(--text-primary);
+      line-height: var(--leading-normal);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-normal);
+      max-width: 560px;
+    }
+    .emailCard {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: rgba(255,255,255,0.03);
+      padding: var(--space-12);
+      display: grid;
+      gap: var(--space-8);
+    }
+
+    /* INSPECTOR */
+    .inspectHdr {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-12);
+    }
+    .inspectTitle {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      line-height: var(--leading-tight);
+      margin: 0;
+    }
+    .inspectSub {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      margin-top: var(--space-4);
+    }
+
+    .inspectSticky {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--surface-panel);
+      padding-bottom: var(--space-12);
+      margin-bottom: var(--space-16);
+      flex-shrink: 0;
+    }
+
+    .previewBox {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      padding: var(--space-12);
+      margin-top: var(--space-12);
+    }
+
+    .sectionHeading {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-bold);
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: var(--space-24) 0 var(--space-12);
+      padding-bottom: var(--space-8);
+      border-bottom: var(--border-width) solid var(--border-color);
+    }
+    .sectionHeading:first-of-type { margin-top: 0; }
+
+    .collapsibleSection { overflow: hidden; }
+    .collapsibleHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-12);
+      padding: var(--space-12);
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      cursor: pointer;
+      margin: var(--space-24) 0 var(--space-12);
+      transition: border-color 150ms;
+    }
+    .collapsibleHeader:hover { border-color: var(--border-color-strong); }
+    .collapsibleHeader .icon {
+      font-size: var(--text-lg);
+      color: var(--text-tertiary);
+      transition: transform 150ms;
+    }
+    .collapsibleSection[data-open="true"] .icon { transform: rotate(180deg); }
+    .collapsibleBody {
+      display: none;
+      padding-top: var(--space-12);
+    }
+    .collapsibleSection[data-open="true"] .collapsibleBody { display: block; }
+
+    .inspectFormArea {
+      padding-right: var(--space-8);
+    }
+
+    .inspectTabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border-color);
+      margin-top: var(--space-16);
+    }
+    .inspectTab {
+      padding: var(--space-12) var(--space-16);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 150ms, border-color 150ms;
+      font-family: var(--font-family);
+      line-height: var(--leading-tight);
+    }
+    .inspectTab:hover { color: var(--text-primary); }
+    .inspectTab[aria-selected="true"] {
+      color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+      font-weight: var(--weight-bold);
+    }
+    .inspectPane[hidden] { display: none !important; }
+
+    .fieldRow { display: grid; gap: var(--space-12); }
+    .fieldRow.cols2 { grid-template-columns: 1fr; }
+    @media (min-width: 520px) { .fieldRow.cols2 { grid-template-columns: 1fr 1fr; } }
+
+    .note {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      padding: var(--space-12);
+      color: var(--text-primary);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      line-height: var(--leading-normal);
+    }
+    .note.ok { border-color: rgba(42,209,122,0.28); }
+
+    /* EMPTY STATES */
+    .emptyState {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-32);
+      text-align: center;
+      min-height: 300px;
+    }
+    .emptyState .icon {
+      font-size: 48px;
+      opacity: 0.3;
+      margin-bottom: var(--space-16);
+    }
+    .emptyState .title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      margin-bottom: var(--space-8);
+    }
+    .emptyState .desc {
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-24);
+      max-width: 320px;
+    }
+
+    /* LOADING & FEEDBACK */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border-color);
+      border-top-color: var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 600ms linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .toast {
+      position: fixed;
+      bottom: var(--space-24);
+      right: var(--space-24);
+      padding: var(--space-12) var(--space-16);
+      background: var(--surface-elevated);
+      border: var(--border-width) solid var(--border-color);
+      border-radius: var(--radius-base);
+      box-shadow: var(--shadow-lg);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--text-primary);
+      z-index: 100;
+      animation: slideInUp 200ms ease-out;
+    }
+    .toast.success { border-left: 3px solid var(--state-success); }
+    .toast.error { border-left: 3px solid var(--state-danger); }
+    @keyframes slideInUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* ANALYTICS PERIOD SELECTOR */
+    .periodSelector {
+      display: inline-flex;
+      gap: 0;
+      border: var(--border-width) solid var(--border-color);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-card);
+    }
+    .periodBtn {
+      padding: var(--space-8) var(--space-12);
+      background: transparent;
+      border: none;
+      border-right: var(--border-width) solid var(--border-color);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 150ms;
+    }
+    .periodBtn:last-child { border-right: none; }
+    .periodBtn:hover { background: var(--surface-base); }
+    .periodBtn.active {
+      background: var(--accent-primary);
+      color: #ffffff;
+      font-weight: var(--weight-bold);
+    }
+
+    .stickyActions {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      display: flex;
+      gap: var(--space-12);
+      justify-content: space-between;
+      align-items: center;
+      border-top: var(--border-width) solid var(--border-color);
+      background: var(--surface-panel);
+      padding-top: var(--space-16);
+      margin-top: var(--space-24);
+      flex-shrink: 0;
+    }
+    .statusLine {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .actionBtns {
+      display: flex;
+      gap: var(--space-8);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* COMPONENT: MODALS */
+    .modalOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-24);
+      background: rgba(0,0,0,0.60);
+      backdrop-filter: blur(2px);
+    }
+    .modalOverlay[aria-hidden="false"] { display: flex; }
+    .modal {
+      width: min(920px, 100%);
+      border-radius: var(--radius-lg);
+      border: var(--border-width) solid var(--border-color-strong);
+      background: var(--surface-panel);
+      padding: var(--space-24);
+      display: grid;
+      gap: var(--space-16);
+    }
+    .modalHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-16);
+    }
+    .modalTitle {
+      font-size: var(--text-2xl);
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      line-height: var(--leading-tight);
+      margin: 0;
+    }
+    .modalSteps {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      color: var(--text-tertiary);
+      margin-top: var(--space-4);
+    }
+
+    .templateGrid { display: grid; gap: var(--space-12); grid-template-columns: 1fr; }
+    @media (min-width: 860px) { .templateGrid { grid-template-columns: 1fr 1fr 1fr; } }
+
+    .templateCard {
+      border-radius: var(--radius-base);
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-card);
+      padding: var(--space-16);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-8);
+      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .templateCard:hover { 
+      border-color: var(--border-color-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .templateCard.isSelected { 
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(77,163,255,0.15);
+    }
+    .templateName {
+      font-weight: var(--weight-bold);
+      color: var(--text-primary);
+      font-size: var(--text-lg);
+    }
+    .templateDesc {
+      color: var(--text-tertiary);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      line-height: var(--leading-normal);
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* KAWAII RANGE SLIDER (Uiverse.io by FColombati) */
+    .rangeWrapper {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      align-items: center;
+      height: 100%;
+    }
+
+    [type="range"].kawaii {
+      --base: #4a9eff;
+      --light: color-mix(in sRGB, var(--base) 60%, #fff);
+      --lighter: color-mix(in sRGB, var(--base) 30%, #fff);
+      --dark: color-mix(in sRGB, var(--base) 95%, #000);
+      --transparent: color-mix(in sRGB, var(--base) 0%, #0000);
+      appearance: none;
+      font-size: 1em;
+      width: 100%;
+      height: 2em;
+      border: 0.5em solid var(--surface-panel);
+      border-radius: 2em;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    [type="range"].kawaii::-webkit-slider-runnable-track {
+      background:
+        radial-gradient(circle at 0.75em 0.6em, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        radial-gradient(circle at 1.25em 0.6em, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        radial-gradient(circle at 5em 0.6em, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        linear-gradient(var(--light) 0 0) 1.25em 0.4em / 3.75em calc(0.4em - 0.5px) no-repeat,
+        linear-gradient(90deg, var(--base), var(--transparent) 1em),
+        linear-gradient(#0000 70%, var(--dark) 80%),
+        var(--base);
+      border-radius: 2em;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    [type="range"].kawaii::-webkit-slider-thumb {
+      appearance: none;
+      height: 2em;
+      width: 2em;
+      color: var(--lighter);
+      background:
+        radial-gradient(circle at 0.75em 0.6em, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        linear-gradient(90deg, #0000 0.75em, var(--base) 0) 0 0 / 100% 50% no-repeat;
+      border-radius: 50%;
+      box-shadow:
+        inset -0.5em 0 0.5em -0.25em var(--base),
+        1em 0 0 0.25em,
+        2em 0 0 0.25em,
+        3em 0 0 0.25em,
+        4em 0 0 0.25em,
+        5em 0 0 0.25em,
+        6em 0 0 0.25em,
+        7em 0 0 0.25em,
+        8em 0 0 0.25em,
+        9em 0 0 0.25em,
+        10em 0 0 0.25em,
+        11em 0 0 0.25em,
+        12em 0 0 0.25em,
+        13em 0 0 0.25em,
+        14em 0 0 0.25em,
+        15em 0 0 0.25em,
+        16em 0 0 0.25em,
+        17em 0 0 0.25em,
+        18em 0 0 0.25em,
+        19em 0 0 0.25em;
+    }
+
+    [type="range"].kawaii::-moz-range-track {
+      background:
+        radial-gradient(circle at 0.75em 30%, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        radial-gradient(circle at 1.5em 30%, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        radial-gradient(circle at 5.5em 30%, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        linear-gradient(var(--light) 0 0) 1.5em calc(15% + 0.18em) / 4em calc(0.4em - 0.5px) no-repeat,
+        linear-gradient(90deg, var(--base), var(--transparent) 1em),
+        linear-gradient(var(--transparent) 70%, var(--dark) 80%),
+        var(--base);
+      border-radius: 2em;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    [type="range"].kawaii::-moz-range-thumb {
+      appearance: none;
+      height: 2em;
+      width: 2em;
+      border: 0;
+      color: var(--lighter);
+      background:
+        radial-gradient(circle at 0.75em 0.6em, var(--light) calc(0.2em - 1px), #0000 0.2em),
+        linear-gradient(90deg, var(--transparent) 0.75em, var(--base) 0) 0 0 / 100% 50% no-repeat;
+      border-radius: 50%;
+      box-shadow:
+        inset -0.5em 0 0.5em -0.25em var(--base),
+        1em 0 0 0.25em,
+        2em 0 0 0.25em,
+        3em 0 0 0.25em,
+        4em 0 0 0.25em,
+        5em 0 0 0.25em,
+        6em 0 0 0.25em,
+        7em 0 0 0.25em,
+        8em 0 0 0.25em,
+        9em 0 0 0.25em,
+        10em 0 0 0.25em,
+        11em 0 0 0.25em,
+        12em 0 0 0.25em,
+        13em 0 0 0.25em,
+        14em 0 0 0.25em,
+        15em 0 0 0.25em,
+        16em 0 0 0.25em,
+        17em 0 0 0.25em,
+        18em 0 0 0.25em,
+        19em 0 0 0.25em;
+    }
+
+    /* SLEEK SWITCH (Uiverse.io by Praashoo7) */
+    .switch {
+      font-size: 17px;
+      position: relative;
+      display: inline-block;
+      width: 3.5em;
+      height: 2em;
+      vertical-align: middle;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--border-color);
+      box-shadow: inset 2px 5px 10px rgba(0,0,0,0.15);
+      transition: .4s;
+      border-radius: 5px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 1.4em;
+      width: 1.4em;
+      border-radius: 3px;
+      left: 0.3em;
+      bottom: 0.3em;
+      background-color: white;
+      transition: .4s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-primary);
+      box-shadow: inset 2px 5px 10px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(1.5em);
+    }
+
+    .slider:hover {
+      opacity: 0.9;
+    }
+
+    /* SLEEK CHECKBOX (Uiverse.io by Nawsome) */
+    .checkBox {
+      display: inline-block;
+      cursor: pointer;
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border-color-strong);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 300ms, box-shadow 300ms;
+      vertical-align: middle;
+    }
+
+    .checkBox:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .checkBox div {
+      width: 48px;
+      height: 48px;
+      background-color: var(--accent-primary);
+      top: -42px;
+      left: -42px;
+      position: absolute;
+      transform: rotateZ(45deg);
+      z-index: 100;
+      transition: 300ms ease;
+    }
+
+    .checkBox input[type=checkbox]:checked + div {
+      left: -10px;
+      top: -10px;
+    }
+
+    .checkBox input[type=checkbox] {
+      position: absolute;
+      left: 50px;
+      visibility: hidden;
+    }
+
+    .checkBox::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 7px;
+      width: 6px;
+      height: 12px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      opacity: 0;
+      transition: opacity 200ms;
+      z-index: 101;
+    }
+
+    .checkBox input[type=checkbox]:checked ~ .checkBox::after {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="shell">
+      <div class="topbar" role="banner">
+        <div class="topLeft">
+          <div class="breadcrumb" id="breadcrumb">
+            <span id="breadExp">—</span>
+            <span class="sep">›</span>
+            <span id="breadJourney">—</span>
+          </div>
+        </div>
+        <div class="topRight">
+          <div class="statusIndicators">
+            <span><span class="statusDot draft"></span><span id="statusMode">Dry run</span></span>
+            <span id="statusDraft">No changes</span>
+          </div>
+          <button id="btnUndo" class="btn ghost small" type="button" title="Undo (Ctrl+Z)" disabled>↶</button>
+          <button id="btnRedo" class="btn ghost small" type="button" title="Redo (Ctrl+Y)" disabled>↷</button>
+          <button id="btnPublishTop" class="btn primary" type="button" disabled>Publish</button>
+          <button id="btnThemeToggle" class="btn ghost small" type="button" title="Toggle theme">
+            <span id="themeIcon">Theme</span>
+          </button>
+          <div class="menuWrap">
+            <button id="btnMenu" class="btn ghost small" type="button" aria-haspopup="menu" aria-expanded="false">···</button>
+            <div id="menu" class="menu" aria-hidden="true" role="menu">
+              <div class="menuTitle">Mode</div>
+              <button id="btnToggleDryRun" class="menuItem" type="button" role="menuitem">
+                <span>Dry run</span>
+                <span id="dryRunState" class="chip warn">ON</span>
+              </button>
+              <div class="menuTitle">Journey</div>
+              <button id="btnDuplicateJourney" class="menuItem" type="button" role="menuitem">
+                <span>Duplicate journey</span>
+                <span class="meta">copy</span>
+              </button>
+              <div class="menuTitle">Data</div>
+              <button id="btnExport" class="menuItem" type="button" role="menuitem">
+                <span>Export JSON</span>
+                <span class="meta">.json</span>
+              </button>
+              <label class="menuItem" role="menuitem" style="cursor:pointer;">
+                <span>Import JSON</span>
+                <span class="meta">Choose file</span>
+                <input id="fileImport" type="file" accept="application/json" style="display:none;" />
+              </label>
+              <button id="btnValidate" class="menuItem" type="button" role="menuitem">
+                <span>Validate</span>
+                <span class="meta">checks</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace">
+      <aside class="panel" aria-label="Library">
+        <div class="panelHeader" style="background: linear-gradient(135deg, rgba(77,163,255,0.08), rgba(77,163,255,0.03));">
+          <h2 class="panelTitle">Campaign Builder</h2>
+          <span class="meta">Create multi-channel journeys to guide homeowners through their smart home setup</span>
+        </div>
+
+        <div class="panelBody">
+          <div class="tabs" role="tablist" aria-label="Library tabs">
+            <button class="btn tabBtn" id="railTabExperiences" type="button" role="tab" aria-selected="true" aria-controls="railPaneExperiences">Experiences</button>
+            <button class="btn tabBtn" id="railTabJourneys" type="button" role="tab" aria-selected="false" aria-controls="railPaneJourneys">Journeys</button>
+          </div>
+
+          <div style="margin-top: var(--space-12);">
+            <input id="railSearch" class="input" placeholder="Search" />
+          </div>
+
+          <div id="railPaneExperiences" role="tabpanel" aria-labelledby="railTabExperiences" style="margin-top: var(--space-12);">
+            <div class="railList" id="experienceList"></div>
+          </div>
+
+          <div id="railPaneJourneys" role="tabpanel" aria-labelledby="railTabJourneys" style="margin-top: var(--space-12);" hidden>
+            <div class="railList" id="journeyList"></div>
+          </div>
+
+          <div class="bottomAction">
+            <button id="btnNewJourneyWizard" class="btn primary" type="button" style="width:100%;">Create New Journey</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel" aria-label="Timeline">
+        <div class="timelineHeader">
+          <div class="timelineTitle">
+            <div class="h" id="canvasHeading">Timeline</div>
+            <div class="m" id="canvasSub">Instant → +1 day → +3 days</div>
+          </div>
+          <div style="display:flex; gap: var(--space-8); align-items:center;">
+            <button id="btnCustomerPreview" class="btn ghost" type="button" title="See what homeowners see">Homeowner View</button>
+            <button id="btnAddStep" class="btn primary" type="button">Add Step</button>
+          </div>
+        </div>
+        <div class="panelBody">
+          <div id="canvasContent"></div>
+        </div>
+      </main>
+
+      <section class="panel" aria-label="Inspector">
+        <div class="inspectSticky">
+          <div class="inspectHdr">
+            <div style="min-width:0;">
+              <div class="inspectTitle" id="inspectTitle">Editing step</div>
+              <div class="inspectSub" id="inspectSub">Select a step in the timeline</div>
+            </div>
+            <div id="inspectStatusPill"></div>
+          </div>
+
+          <div class="inspectTabs" role="tablist" aria-label="Inspector tabs">
+            <button class="inspectTab" id="itContent" type="button" role="tab" aria-selected="true" aria-controls="ipContent">Content</button>
+            <button class="inspectTab" id="itRules" type="button" role="tab" aria-selected="false" aria-controls="ipRules">Rules</button>
+            <button class="inspectTab" id="itTesting" type="button" role="tab" aria-selected="false" aria-controls="ipTesting">Testing</button>
+            <button class="inspectTab" id="itAnalytics" type="button" role="tab" aria-selected="false" aria-controls="ipAnalytics">Analytics</button>
+            <button class="inspectTab" id="itSafety" type="button" role="tab" aria-selected="false" aria-controls="ipSafety">Safety</button>
+          </div>
+
+          <div class="previewBox" id="livePreviewBox">
+            <div class="meta" style="margin-bottom: var(--space-8);">Customer preview</div>
+            <div id="livePreview"></div>
+          </div>
+        </div>
+
+        <div class="panelBody">
+        <div id="ipContent" class="inspectPane" role="tabpanel" aria-labelledby="itContent">
+          <div class="inspectFormArea">
+            <div id="homeownerWarnings" style="margin-bottom: var(--space-16);"></div>
+            
+            <button id="btnConfigureStep" class="btn" type="button" style="width: 100%; background: linear-gradient(135deg, rgba(77,163,255,0.12), rgba(77,163,255,0.06)); border-color: rgba(77,163,255,0.30);">
+              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                <div style="text-align: left;">
+                  <div style="font-weight: var(--weight-bold); font-size: var(--text-base); color: var(--text-primary);">Configure Step</div>
+                  <div id="stepConfigSummary" style="font-size: var(--text-sm); font-weight: var(--weight-normal); color: var(--text-secondary); margin-top: 4px;">Channel, timing, and resource settings</div>
+                </div>
+                <div style="font-size: var(--text-sm); color: var(--accent-primary); font-weight: var(--weight-bold);">Edit</div>
+              </div>
+            </button>
+
+            <!-- Hidden fields for programmatic access -->
+            <select id="fStepChannel" class="select" style="display:none;">
+              <option value="web">Dashboard</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+            </select>
+            <select id="fStepTime" class="select" style="display:none;">
+              <option value="instant">Instant</option>
+              <option value="d1">+1 day</option>
+              <option value="d3">+3 days</option>
+            </select>
+            <select id="fResFamily" class="select" style="display:none;"></select>
+            <select id="fResVersion" class="select" style="display:none;"></select>
+            <select id="fResVariant" class="select" style="display:none;"></select>
+
+            <div class="sectionHeading">Message content</div>
+            <div class="help" style="margin-bottom: var(--space-12);">What the homeowner will see</div>
+            <div class="help" style="margin-bottom: var(--space-12);">What the homeowner will see in this communication</div>
+            <div class="fieldRow" id="titleWrap">
+              <div>
+                <label id="lblStepTitle">Title</label>
+                <input id="fStepTitle" class="input" placeholder="" />
+              </div>
+            </div>
+
+            <div class="fieldRow" id="bodyWrap" style="margin-top: var(--space-12);">
+              <div>
+                <label id="lblStepBody">Message body</label>
+                <textarea id="fStepBody" class="textarea" rows="6" placeholder="Short, homeowner-friendly"></textarea>
+                <div class="help" id="smsCounter">SMS length: 0</div>
+              </div>
+            </div>
+
+            <div id="ctaSection">
+              <div class="sectionHeading">Button & Link</div>
+              <div class="help" style="margin-bottom: var(--space-12);">What the homeowner sees and where clicking takes them</div>
+              <div class="fieldRow cols2">
+                <div>
+                  <label>Button text</label>
+                  <input id="fCtaLabel" class="input" placeholder="Open your guide" />
+                  <div class="help">Text shown on the button (e.g. "Open your guide", "View checklist")</div>
+                </div>
+                <div>
+                  <label>Where should the button go?</label>
+                  <select id="fLinkMode" class="select">
+                    <option value="resume">Take them to their personalized guide</option>
+                    <option value="guide">Show them the full resource library</option>
+                    <option value="direct">Send them to a specific URL</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="fieldRow" id="directUrlWrap" style="margin-top: var(--space-12);" hidden>
+                <div>
+                  <label>Custom destination URL</label>
+                  <input id="fDirectUrl" class="input" placeholder="https://example.com/page" />
+                  <div class="help">Where to send the homeowner when they click</div>
+                </div>
+              </div>
+
+              <div class="fieldRow" style="margin-top: var(--space-12);">
+                <div>
+                  <label>📎 Preview of actual link</label>
+                  <div id="linkPreview" class="input" style="background: var(--surface-base); color: var(--text-tertiary); cursor: default; font-family: monospace; font-size: var(--text-sm); overflow-x: auto; white-space: nowrap;">https://home2smart.com/resume?token=...</div>
+                  <div class="help">This is what the homeowner will see when they click</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="collapsibleSection" id="advancedSection" data-open="false">
+              <div class="collapsibleHeader">
+                <span style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px;">Advanced</span>
+                <span class="icon">▼</span>
+              </div>
+              <div class="collapsibleBody">
+                <div class="fieldRow">
+                  <div>
+                    <label>Internal summary (timeline label)</label>
+                    <input id="fStepSummary" class="input" placeholder="One-line summary shown on the timeline" />
+                    <div class="help">This label appears on timeline cards. Leave blank to auto-generate.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ipRules" class="inspectPane" role="tabpanel" aria-labelledby="itRules" hidden>
+          <div class="fieldRow">
+            <div>
+              <label>Requires opt-in (SMS/email)</label>
+              <select id="fRuleOptIn" class="select">
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </select>
+              <div class="help">SMS/email steps are enforced to require opt-in in MVP.</div>
+            </div>
+          </div>
+
+          <div class="fieldRow cols2" style="margin-top: var(--space-16);">
+            <div>
+              <label>Send only if NOT clicked within (hours)</label>
+              <input id="fRuleNotClickedHours" class="input" inputmode="numeric" placeholder="e.g. 24" />
+            </div>
+            <div>
+              <label>Send only if returned within (days)</label>
+              <input id="fRuleReturnedDays" class="input" inputmode="numeric" placeholder="optional" />
+            </div>
+          </div>
+
+          <div class="fieldRow cols2" style="margin-top: var(--space-16);">
+            <div>
+              <label>Send window start</label>
+              <input id="fRuleWindowStart" class="input" placeholder="optional (e.g. 09:00)" />
+            </div>
+            <div>
+              <label>Send window end</label>
+              <input id="fRuleWindowEnd" class="input" placeholder="optional (e.g. 18:00)" />
+            </div>
+          </div>
+        </div>
+
+        <div id="ipTesting" class="inspectPane" role="tabpanel" aria-labelledby="itTesting" hidden>
+          <div class="note">
+            A/B split uses resource variant weights. Pick a variant and declare a winner.
+          </div>
+          <div class="fieldRow" style="margin-top: var(--space-16);">
+            <div>
+              <label>Variant</label>
+              <select id="fVariant" class="select"></select>
+            </div>
+          </div>
+          <div class="fieldRow cols2" style="margin-top: var(--space-16);">
+            <button id="btnPromote" class="btn primary" type="button">Declare winner</button>
+            <button id="btnPause" class="btn" type="button">Pause variant</button>
+          </div>
+        </div>
+
+        <div id="ipAnalytics" class="inspectPane" role="tabpanel" aria-labelledby="itAnalytics" hidden>
+          <div class="periodSelector" style="margin-bottom: var(--space-16);">
+            <button id="anPeriod7" class="periodBtn" data-period="7" type="button">7 days</button>
+            <button id="anPeriod30" class="periodBtn active" data-period="30" type="button">30 days</button>
+            <button id="anPeriod90" class="periodBtn" data-period="90" type="button">90 days</button>
+          </div>
+          <div id="anKpiStrip"></div>
+          <div style="margin-top: var(--space-24);">
+            <div style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--space-12);">Funnel</div>
+            <div id="anFunnel"></div>
+          </div>
+          <div style="margin-top: var(--space-24);">
+            <div style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--space-12);">Steps Performance</div>
+            <div id="anStepsTable"></div>
+          </div>
+          <div style="margin-top: var(--space-24);">
+            <div style="font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: var(--space-12);">Variants Performance</div>
+            <div id="anVariantsTable"></div>
+          </div>
+        </div>
+
+        <div id="ipSafety" class="inspectPane" role="tabpanel" aria-labelledby="itSafety" hidden>
+          <div class="note ok">
+            Caps (enforced):
+            <div class="help" style="margin-top: var(--space-8);"><span class="mono">max 1 SMS/day  max 2 emails/week</span></div>
+          </div>
+          <div class="fieldRow" style="margin-top: var(--space-16);">
+            <div>
+              <label>Cooldown (hours)</label>
+              <input id="fSafetyCooldownHours" class="input" inputmode="numeric" placeholder="e.g. 12" />
+              <div class="help">Simple throttle: don't send if a message went out within this window.</div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div class="stickyActions">
+          <div class="statusLine" id="inspectorStatus">Ready.</div>
+          <div class="actionBtns">
+            <button id="btnSaveDraft" class="btn primary" type="button">Save Draft</button>
+            <button id="btnPublishUpdate" class="btn" type="button" disabled>Publish Update</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    </div>
+  </div>
+
+  <div class="modalOverlay" id="wizardOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="New Journey wizard">
+      <div class="modalHeader">
+        <div>
+          <h2 class="modalTitle">New Journey</h2>
+          <div class="modalSteps" id="wizSteps">Step 1 of 3</div>
+        </div>
+        <button id="btnCloseWizard" class="btn ghost" type="button">Close</button>
+      </div>
+
+      <div id="wizardBody" class="fieldRow">
+        <div id="wiz1">
+          <div class="fieldRow">
+            <div>
+              <label>Journey name</label>
+              <input id="wizName" class="input" placeholder="e.g. Umbrella TV Setup" />
+            </div>
+          </div>
+
+          <div style="margin-top: var(--space-16);">
+            <label>Template</label>
+            <div class="templateGrid" id="wizTemplates">
+              <div class="templateCard" data-template="instant_full" tabindex="0">
+                <div class="templateName">Instant + full follow-up</div>
+                <div class="templateDesc">Instant dashboard + SMS/email follow-up skeleton.</div>
+              </div>
+              <div class="templateCard" data-template="web_only" tabindex="0">
+                <div class="templateName">Dashboard-only</div>
+                <div class="templateDesc">Instant dashboard resource only. Add follow-ups later.</div>
+              </div>
+              <div class="templateCard" data-template="balanced" tabindex="0">
+                <div class="templateName">Balanced</div>
+                <div class="templateDesc">Instant dashboard + (+1d) SMS + (+3d) email.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="wiz2" hidden>
+          <div class="help">Assign this journey to Experience(s). If you choose one, it will map automatically.</div>
+          <div id="wizExperienceChecks" class="railList" style="margin-top: var(--space-12); max-height: 260px;"></div>
+        </div>
+
+        <div id="wiz3" hidden>
+          <div class="note">
+            Summary:
+            <div class="help" id="wizSummary" style="margin-top: var(--space-8);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content: space-between; gap: var(--space-12); flex-wrap: wrap;">
+        <button id="btnWizBack" class="btn" type="button" disabled>Back</button>
+        <div style="display:flex; gap: var(--space-8);">
+          <button id="btnWizNext" class="btn primary" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalOverlay" id="addStepOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Add step">
+      <div class="modalHeader">
+        <div>
+          <h2 class="modalTitle">Step Builder</h2>
+          <div class="modalSteps">Choose timing, channel, and resource to create a new step</div>
+        </div>
+        <button id="btnCloseAddStep" class="btn ghost" type="button">Close</button>
+      </div>
+
+      <div class="fieldRow cols2">
+        <div>
+          <label>Time group</label>
+          <select id="addStepTime" class="select">
+            <option value="instant">Instant</option>
+            <option value="d1">+1 day</option>
+            <option value="d3">+3 days</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div>
+          <label>Channel</label>
+          <select id="addStepChannel" class="select">
+            <option value="web">Dashboard (In-App)</option>
+            <option value="sms">SMS (Text Message)</option>
+            <option value="email">Email</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fieldRow" id="addStepCustomWrap" style="margin-top: var(--space-16);" hidden>
+        <div>
+          <label>Custom delay (days)</label>
+          <input id="addStepCustomDays" class="input" inputmode="numeric" placeholder="e.g. 7" />
+          <div class="help">Creates a new time group like <span class="mono">+7 days</span>.</div>
+        </div>
+      </div>
+
+      <div class="fieldRow" style="margin-top: var(--space-16);">
+        <div>
+          <label>Resource</label>
+          <select id="addStepResourceMode" class="select">
+            <option value="existing">Pick existing</option>
+            <option value="new">Create new</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fieldRow" id="addStepExistingResource" style="margin-top: var(--space-16);">
+        <div class="fieldRow cols2">
+          <div>
+            <label>Family</label>
+            <select id="addStepFamily" class="select"></select>
+          </div>
+          <div>
+            <label>Version</label>
+            <select id="addStepVersion" class="select"></select>
+          </div>
+        </div>
+        <div style="margin-top: var(--space-12);">
+          <label>Variant</label>
+          <select id="addStepVariant" class="select"></select>
+        </div>
+      </div>
+
+      <div class="fieldRow" id="addStepNewResource" style="margin-top: var(--space-16);" hidden>
+        <div>
+          <label>New resource title</label>
+          <input id="addStepNewTitle" class="input" placeholder="e.g. HDMI + power checklist" />
+          <div class="help">Creates a new resource family with v1 / variant A.</div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: var(--space-8);">
+        <button id="btnConfirmAddStep" class="btn primary" type="button">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalOverlay" id="publishOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Publish confirmation">
+      <div class="modalHeader">
+        <div>
+          <h2 class="modalTitle">Publish changes?</h2>
+          <div class="modalSteps" id="publishSummaryLead">This will update what goes live.</div>
+        </div>
+        <button id="btnClosePublish" class="btn ghost" type="button">Close</button>
+      </div>
+
+      <div class="note" id="publishSummaryBox">
+        <div class="help" id="publishSummaryList"></div>
+      </div>
+
+      <div style="display:flex; justify-content: space-between; gap: var(--space-12); flex-wrap: wrap;">
+        <button id="btnCancelPublish" class="btn" type="button">Cancel</button>
+        <button id="btnConfirmPublish" class="btn primary" type="button">Publish now</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modalOverlay" id="configStepOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Configure step">
+      <div class="modalHeader">
+        <div>
+          <h2 class="modalTitle">Step Configuration</h2>
+          <div class="modalSteps">Configure channel, timing, and resource for this step</div>
+        </div>
+        <button id="btnCloseConfigStep" class="btn ghost" type="button">Close</button>
+      </div>
+
+      <div class="sectionHeading" style="margin-bottom: var(--space-12);">Delivery Settings</div>
+      <div class="fieldRow cols2">
+        <div>
+          <label>Channel</label>
+          <select id="modalStepChannel" class="select">
+            <option value="web">Dashboard (In-App)</option>
+            <option value="sms">SMS (Text Message)</option>
+            <option value="email">Email</option>
+          </select>
+          <div class="help">How to deliver this step to the homeowner</div>
+        </div>
+        <div>
+          <label>Time group</label>
+          <select id="modalStepTime" class="select">
+            <option value="instant">Instant</option>
+            <option value="d1">+1 day</option>
+            <option value="d3">+3 days</option>
+          </select>
+          <div class="help">When to send this step</div>
+        </div>
+      </div>
+
+      <div class="sectionHeading" style="margin-top: var(--space-24); margin-bottom: var(--space-12); display: flex; align-items: center; justify-content: space-between;">
+        <span>Resource</span>
+        <a href="#" id="btnOpenResourceModal" class="link" style="font-size: var(--text-xs); text-transform: none; letter-spacing: 0;">View Resource →</a>
+      </div>
+      <div class="help" style="margin-bottom: var(--space-12);">Which guide or checklist to send to the homeowner</div>
+      
+      <div class="fieldRow cols2">
+        <div>
+          <label>Family</label>
+          <select id="modalResFamily" class="select"></select>
+          <div class="help">Category (TV Setup, WiFi, etc.)</div>
+        </div>
+        <div>
+          <label>Version</label>
+          <select id="modalResVersion" class="select"></select>
+          <div class="help">Guide version</div>
+        </div>
+      </div>
+      
+      <div class="fieldRow" style="margin-top: var(--space-12);">
+        <div>
+          <label>Variant</label>
+          <select id="modalResVariant" class="select"></select>
+          <div class="help">A/B test version</div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content: flex-end; gap: var(--space-8); margin-top: var(--space-24);">
+        <button id="btnCancelConfigStep" class="btn" type="button">Cancel</button>
+        <button id="btnSaveConfigStep" class="btn primary" type="button">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'h2s_ops_console_v3';
+
+      function timeGroupInfo(key){
+        if (key === 'instant') return { key: 'instant', label: 'Instant', minutes: 0 };
+        const m = /^d(\d+)$/.exec(String(key || ''));
+        if (!m) return null;
+        const days = parseInt(m[1], 10);
+        if (!Number.isFinite(days) || days < 1) return null;
+        const label = days === 1 ? '+1 day' : '+' + days + ' days';
+        return { key: 'd' + days, label, minutes: 60 * 24 * days };
+      }
+
+      function timeGroupMinutes(key){
+        const info = timeGroupInfo(key);
+        return info ? info.minutes : 0;
+      }
+
+      function timeGroupLabel(key){
+        const info = timeGroupInfo(key);
+        return info ? info.label : String(key || '');
+      }
+
+      function listTimeGroupsForJourney(journey){
+        const keys = new Set();
+        keys.add('instant');
+        (journey?.steps || []).forEach((s) => {
+          if (timeGroupInfo(s.time_group)) keys.add(s.time_group);
+        });
+        const groups = Array.from(keys).map(timeGroupInfo).filter(Boolean);
+        groups.sort((a,b) => a.minutes - b.minutes);
+        return groups;
+      }
+
+      function $(id){ return document.getElementById(id); }
+      function nowIso(){ return new Date().toISOString(); }
+      function uid(){ return Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2); }
+      function safe(v){ return (v === null || v === undefined) ? '' : String(v); }
+      function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+      function downloadJson(filename, obj){
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+
+      function defaultModel(){
+        const expId = uid();
+        const journeyId = uid();
+        const famId = uid();
+        const verId = uid();
+        const varId = uid();
+        return {
+          schema_version: 3,
+          meta: {
+            updated_at: nowIso(),
+            last_saved_at: nowIso(),
+            last_published_at: '',
+            published_state: {},
+          },
+          settings: {
+            dry_run: true,
+            caps: { sms_per_day: 1, email_per_week: 2 },
+          },
+          experiences: [
+            { id: expId, slug: 'umbrella_tv', status: 'active', default_journey_id: journeyId, updated_at: nowIso() },
+            { id: uid(), slug: 'wifi_setup', status: 'active', default_journey_id: journeyId, updated_at: nowIso() },
+          ],
+          resources: {
+            families: [
+              {
+                id: famId,
+                title: 'Your quick checklist',
+                slug: 'quick_checklist',
+                pillar: 'tv',
+                stage: 'instant',
+                status: 'active',
+                tags: ['checklist', 'starter'],
+                updated_at: nowIso(),
+                versions: [
+                  {
+                    id: verId,
+                    label: 'v1',
+                    status: 'active',
+                    created_at: nowIso(),
+                    variants: [
+                      { id: varId, key: 'A', status: 'active', weight: 100, content: { base: 'Do these first: height, power, cable path, audio, WiFi placement.' }, metrics_mock: { clicks: 0, returns: 0, avg_time_sec: 0 } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          journeys: [
+            {
+              id: journeyId,
+              name: 'Starter Journey (Draft)',
+              status: 'draft',
+              updated_at: nowIso(),
+              steps: [
+                {
+                  id: uid(),
+                  channel: 'web',
+                  time_group: 'instant',
+                  status: 'draft',
+                  resource_ref: { family_id: famId, version_id: verId, variant_id: varId },
+                  summary: 'A short checklist that gets the homeowner moving.',
+                  content: { title: 'Your quick checklist', body: 'Do these first: height, power, cable path, audio, WiFi placement.', cta_label: 'Open your guide', link_mode: 'resume', direct_url: '' },
+                  rules: { requires_opt_in: true, not_clicked_within_hours: 0, returned_within_days: 0, window_start: '', window_end: '' },
+                  testing: { active_variant_id: varId },
+                  safety: { cooldown_hours: 0 },
+                  metrics_mock: { delivered: 420, ctr: 0.24, returns: 0.16, avg_time_sec: 58 },
+                },
+              ],
+            },
+          ],
+        };
+      }
+
+      function migrateModel(m){
+        if (!m || typeof m !== 'object') return defaultModel();
+        const out = m;
+        if (!out.schema_version) out.schema_version = 3;
+        if (!out.meta) out.meta = { updated_at: nowIso() };
+        if (!('last_saved_at' in out.meta)) out.meta.last_saved_at = out.meta.updated_at || nowIso();
+        if (!('last_published_at' in out.meta)) out.meta.last_published_at = '';
+        if (!out.meta.published_state || typeof out.meta.published_state !== 'object') out.meta.published_state = {};
+        if (!out.settings) out.settings = { dry_run: true, caps: { sms_per_day: 1, email_per_week: 2 } };
+        if (!out.settings.caps) out.settings.caps = { sms_per_day: 1, email_per_week: 2 };
+        if (!Array.isArray(out.experiences)) out.experiences = [];
+        if (!Array.isArray(out.journeys)) out.journeys = [];
+        if (!out.resources || typeof out.resources !== 'object') out.resources = { families: [] };
+        if (!Array.isArray(out.resources.families)) out.resources.families = [];
+
+        out.journeys.forEach((j) => {
+          if (!j.id) j.id = uid();
+          if (!j.name) j.name = 'Untitled journey';
+          if (!j.status) j.status = 'draft';
+          if (!j.updated_at) j.updated_at = nowIso();
+          if (!Array.isArray(j.steps)) j.steps = [];
+          j.steps.forEach((s) => {
+            if (!s.id) s.id = uid();
+            if (!s.channel) s.channel = 'web';
+            if (!s.time_group) s.time_group = 'instant';
+            if (!s.status) s.status = 'draft';
+            if (!s.resource_ref) s.resource_ref = { family_id: '', version_id: '', variant_id: '' };
+            if (!('summary' in s)) s.summary = '';
+            if (!s.content) s.content = { title: '', body: '', cta_label: 'Open your guide', link_mode: 'resume', direct_url: '' };
+            if (!s.content.link_mode) s.content.link_mode = 'resume';
+
+            const oldOpt = (s.safety && typeof s.safety.opt_in_required === 'boolean') ? s.safety.opt_in_required : undefined;
+            if (!s.rules) {
+              s.rules = { requires_opt_in: true, not_clicked_within_hours: 0, returned_within_days: 0, window_start: '', window_end: '' };
+            }
+            if (typeof oldOpt === 'boolean') s.rules.requires_opt_in = oldOpt;
+
+            if (s.channel === 'sms' || s.channel === 'email') s.rules.requires_opt_in = true;
+
+            if (!s.testing) s.testing = { active_variant_id: s.resource_ref.variant_id || '' };
+            if (!s.safety) s.safety = { cooldown_hours: 0 };
+            if (!('cooldown_hours' in s.safety)) s.safety.cooldown_hours = 0;
+            if (!s.metrics_mock) s.metrics_mock = { delivered: 0, ctr: 0, returns: 0, avg_time_sec: 0 };
+            if (!('delivered' in s.metrics_mock)) s.metrics_mock.delivered = 0;
+          });
+        });
+
+        out.experiences.forEach((e) => {
+          if (!e.id) e.id = uid();
+          if (!e.slug) e.slug = 'experience_' + e.id.slice(0, 6);
+          if (!e.status) e.status = 'active';
+          if (!('default_journey_id' in e)) e.default_journey_id = '';
+          if (!e.updated_at) e.updated_at = nowIso();
+        });
+
+        if (!out.resources.families.length) {
+          const def = defaultModel();
+          out.resources = def.resources;
+        }
+
+        out.schema_version = 3;
+        return out;
+      }
+
+      function loadModel(){
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultModel();
+          return migrateModel(JSON.parse(raw));
+        } catch {
+          return defaultModel();
+        }
+      }
+
+      function saveModel(m){
+        m.meta = m.meta || {};
+        m.meta.updated_at = nowIso();
+        m.meta.last_saved_at = nowIso();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(m));
+        
+        // TODO: Database sync - uncomment when backend is ready
+        // syncToDatabase(m);
+      }
+
+      // Database sync function (ready for backend integration)
+      async function syncToDatabase(model){
+        try {
+          const response = await fetch('/api/admin_resource_ops_sequences?token=' + (localStorage.getItem('auth_token') || ''), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'save_full_model',
+              model: model,
+              timestamp: nowIso()
+            })
+          });
+          
+          if (!response.ok) throw new Error('Sync failed');
+          const result = await response.json();
+          console.log('✓ Synced to database:', result);
+          return result;
+        } catch (err) {
+          console.warn('Database sync failed (working offline):', err.message);
+          showToast('Working offline - changes saved locally', 'warn');
+          return null;
+        }
+      }
+
+      // Load model with database fallback
+      async function loadModelFromDatabase(){
+        try {
+          const response = await fetch('/api/admin_resource_ops_sequences?token=' + (localStorage.getItem('auth_token') || ''));
+          if (!response.ok) throw new Error('Load failed');
+          const result = await response.json();
+          if (result.model) {
+            return migrateModel(result.model);
+          }
+        } catch (err) {
+          console.warn('Database load failed, using localStorage:', err.message);
+        }
+        return loadModel(); // Fallback to localStorage
+      }
+
+      function agoText(iso){
+        if (!iso) return '—';
+        const t = new Date(iso).getTime();
+        if (!Number.isFinite(t)) return '—';
+        const sec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+        if (sec < 60) return sec + 's ago';
+        const min = Math.floor(sec / 60);
+        if (min < 60) return min + 'm ago';
+        const hr = Math.floor(min / 60);
+        return hr + 'h ago';
+      }
+
+      function shortDate(iso){
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (!Number.isFinite(d.getTime())) return '—';
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const yr = String(d.getFullYear()).slice(2);
+        return mo + '/' + day + '/' + yr;
+      }
+
+      function publishKey(expId, journeyId){
+        return String(expId || '') + '::' + String(journeyId || '');
+      }
+
+      function normalizeStepForPublish(s){
+        return {
+          id: s.id,
+          channel: s.channel,
+          time_group: s.time_group,
+          resource_ref: {
+            family_id: s.resource_ref?.family_id || '',
+            version_id: s.resource_ref?.version_id || '',
+            variant_id: s.resource_ref?.variant_id || '',
+          },
+          summary: s.summary || '',
+          content: {
+            title: s.content?.title || '',
+            body: s.content?.body || '',
+            cta_label: s.content?.cta_label || '',
+            link_mode: s.content?.link_mode || 'resume',
+            direct_url: s.content?.direct_url || '',
+          },
+          rules: {
+            requires_opt_in: !!s.rules?.requires_opt_in,
+            not_clicked_within_hours: s.rules?.not_clicked_within_hours || 0,
+            returned_within_days: s.rules?.returned_within_days || 0,
+            window_start: s.rules?.window_start || '',
+            window_end: s.rules?.window_end || '',
+          },
+          safety: {
+            cooldown_hours: s.safety?.cooldown_hours || 0,
+          },
+        };
+      }
+
+      function snapshotForPublish(exp, journey){
+        return {
+          exp_id: exp?.id || '',
+          exp_slug: exp?.slug || '',
+          exp_default_journey_id: exp?.default_journey_id || '',
+          journey_id: journey?.id || '',
+          journey_name: journey?.name || '',
+          step_count: (journey?.steps || []).length,
+          steps: (journey?.steps || []).map(normalizeStepForPublish),
+        };
+      }
+
+      function getPublishedSnapshot(expId, journeyId){
+        const key = publishKey(expId, journeyId);
+        return model?.meta?.published_state?.[key] || null;
+      }
+
+      function setPublishedSnapshot(expId, journeyId, snap){
+        const key = publishKey(expId, journeyId);
+        model.meta = model.meta || {};
+        model.meta.published_state = model.meta.published_state || {};
+        model.meta.published_state[key] = snap;
+      }
+
+      function hasDraftChanges(){
+        const exp = getExperience(activeExperienceId);
+        const journey = getJourney(activeJourneyId);
+        if (!exp || !journey) return false;
+        const current = snapshotForPublish(exp, journey);
+        const prev = getPublishedSnapshot(exp.id, journey.id);
+        if (!prev) return true;
+        return JSON.stringify(current) !== JSON.stringify(prev);
+      }
+
+      function publishSummaryLines(){
+        const exp = getExperience(activeExperienceId);
+        const journey = getJourney(activeJourneyId);
+        if (!exp || !journey) return ['Select an experience and journey.'];
+
+        const current = snapshotForPublish(exp, journey);
+        const prev = getPublishedSnapshot(exp.id, journey.id);
+        if (!prev) {
+          return [
+            'First publish for this experience + journey.',
+            current.step_count + ' step(s) will go live.',
+          ];
+        }
+
+        const prevById = new Map((prev.steps || []).map(s => [s.id, s]));
+        const currById = new Map((current.steps || []).map(s => [s.id, s]));
+        const added = (current.steps || []).filter(s => !prevById.has(s.id)).length;
+        const removed = (prev.steps || []).filter(s => !currById.has(s.id)).length;
+
+        let rulesChanged = 0;
+        let contentChanged = 0;
+        let placementChanged = 0;
+        let resourceChanged = 0;
+
+        (current.steps || []).forEach((s) => {
+          const p = prevById.get(s.id);
+          if (!p) return;
+          if (JSON.stringify(s.rules) !== JSON.stringify(p.rules)) rulesChanged++;
+          if (JSON.stringify(s.content) !== JSON.stringify(p.content) || s.summary !== p.summary) contentChanged++;
+          if (s.channel !== p.channel || s.time_group !== p.time_group) placementChanged++;
+          if (JSON.stringify(s.resource_ref) !== JSON.stringify(p.resource_ref)) resourceChanged++;
+        });
+
+        const lines = [];
+        if (current.step_count !== prev.step_count) lines.push('Step count: ' + prev.step_count + ' → ' + current.step_count + '.');
+        if (added || removed) lines.push('Steps changed: +' + added + ' / −' + removed + '.');
+        if (rulesChanged) lines.push('Rules changed on ' + rulesChanged + ' step(s).');
+        if (contentChanged) lines.push('Content changed on ' + contentChanged + ' step(s).');
+        if (placementChanged) lines.push('Timing/channel changed on ' + placementChanged + ' step(s).');
+        if (resourceChanged) lines.push('Resource selection changed on ' + resourceChanged + ' step(s).');
+        if (!lines.length) lines.push('No changes detected.');
+        return lines;
+      }
+
+      function validateModel(model){
+        const errors = [];
+        if (!model || typeof model !== 'object') return ['Model is not an object.'];
+        if (!model.settings) errors.push('Missing settings.');
+        if (!Array.isArray(model.experiences)) errors.push('experiences must be an array.');
+        if (!Array.isArray(model.journeys)) errors.push('journeys must be an array.');
+        if (!model.resources || !Array.isArray(model.resources.families)) errors.push('resources.families must be an array.');
+
+        const famIds = new Set((model.resources?.families || []).map(f => f.id));
+
+        (model.journeys || []).forEach((j) => {
+          if (!j.name) errors.push('Journey missing name.');
+          (j.steps || []).forEach((s, idx) => {
+            if (!s.channel) errors.push('Step missing channel.');
+            if (!timeGroupInfo(s.time_group)) errors.push('Step has invalid time_group.');
+            if (!s.resource_ref || !s.resource_ref.family_id) errors.push('Step ' + (idx+1) + ' missing resource.');
+            if (s.resource_ref?.family_id && !famIds.has(s.resource_ref.family_id)) errors.push('Step references unknown resource family.');
+            if (!s.content || !s.content.title) errors.push('Step ' + (idx+1) + ' missing title.');
+            if (!s.rules) errors.push('Step ' + (idx+1) + ' missing rules.');
+            if ((s.channel === 'sms' || s.channel === 'email') && s.rules?.requires_opt_in !== true) errors.push('SMS/email must require opt-in (step ' + (idx+1) + ').');
+            if (s.content?.link_mode === 'direct' && !s.content?.direct_url) errors.push('Direct URL missing (step ' + (idx+1) + ').');
+          });
+        });
+
+        if (model.settings?.dry_run) errors.push('Dry run is ON (turn off to publish).');
+        return errors;
+      }
+
+      let model = loadModel();
+      let activeExperienceId = model.experiences[0]?.id || '';
+      let activeJourneyId = model.journeys[0]?.id || '';
+      let selectedStepId = model.journeys[0]?.steps?.[0]?.id || '';
+      let customerPreviewMode = false;
+
+      // History system for undo/redo
+      const historyStack = [];
+      let historyIndex = -1;
+      const MAX_HISTORY = 50;
+
+      function pushHistory(action = 'edit'){
+        // Remove any states after current index (when user made changes after undo)
+        historyStack.splice(historyIndex + 1);
+        
+        // Add new state
+        historyStack.push({
+          model: JSON.parse(JSON.stringify(model)),
+          activeExperienceId,
+          activeJourneyId,
+          selectedStepId,
+          action,
+          timestamp: Date.now()
+        });
+        
+        // Limit stack size
+        if (historyStack.length > MAX_HISTORY) {
+          historyStack.shift();
+        } else {
+          historyIndex++;
+        }
+        
+        updateHistoryButtons();
+      }
+
+      function undo(){
+        if (historyIndex <= 0) return;
+        historyIndex--;
+        const state = historyStack[historyIndex];
+        model = JSON.parse(JSON.stringify(state.model));
+        activeExperienceId = state.activeExperienceId;
+        activeJourneyId = state.activeJourneyId;
+        selectedStepId = state.selectedStepId;
+        saveModel(model);
+        renderAll();
+        updateHistoryButtons();
+        showToast('Undo complete', 'success');
+      }
+
+      function redo(){
+        if (historyIndex >= historyStack.length - 1) return;
+        historyIndex++;
+        const state = historyStack[historyIndex];
+        model = JSON.parse(JSON.stringify(state.model));
+        activeExperienceId = state.activeExperienceId;
+        activeJourneyId = state.activeJourneyId;
+        selectedStepId = state.selectedStepId;
+        saveModel(model);
+        renderAll();
+        updateHistoryButtons();
+        showToast('Redo complete', 'success');
+      }
+
+      function updateHistoryButtons(){
+        if (dom.btnUndo) dom.btnUndo.disabled = historyIndex <= 0;
+        if (dom.btnRedo) dom.btnRedo.disabled = historyIndex >= historyStack.length - 1;
+      }
+
+      const dom = {
+        breadcrumb: $('breadcrumb'),
+        breadExp: $('breadExp'),
+        breadJourney: $('breadJourney'),
+        statusMode: $('statusMode'),
+        statusDraft: $('statusDraft'),
+        btnPublishTop: $('btnPublishTop'),
+        btnThemeToggle: $('btnThemeToggle'),
+        themeIcon: $('themeIcon'),
+        btnUndo: $('btnUndo'),
+        btnRedo: $('btnRedo'),
+        btnMenu: $('btnMenu'),
+        menu: $('menu'),
+        btnToggleDryRun: $('btnToggleDryRun'),
+        btnDuplicateJourney: $('btnDuplicateJourney'),
+        dryRunState: $('dryRunState'),
+        btnExport: $('btnExport'),
+        fileImport: $('fileImport'),
+        btnValidate: $('btnValidate'),
+
+        railTabExperiences: $('railTabExperiences'),
+        railTabJourneys: $('railTabJourneys'),
+        railPaneExperiences: $('railPaneExperiences'),
+        railPaneJourneys: $('railPaneJourneys'),
+        railSearch: $('railSearch'),
+        experienceList: $('experienceList'),
+        journeyList: $('journeyList'),
+        btnNewJourneyWizard: $('btnNewJourneyWizard'),
+
+        btnCustomerPreview: $('btnCustomerPreview'),
+        btnAddStep: $('btnAddStep'),
+        canvasContent: $('canvasContent'),
+
+        inspectTitle: $('inspectTitle'),
+        inspectSub: $('inspectSub'),
+        inspectStatusPill: $('inspectStatusPill'),
+        livePreview: $('livePreview'),
+        homeownerWarnings: $('homeownerWarnings'),
+        itContent: $('itContent'),
+        itRules: $('itRules'),
+        itTesting: $('itTesting'),
+        itAnalytics: $('itAnalytics'),
+        itSafety: $('itSafety'),
+        ipContent: $('ipContent'),
+        ipRules: $('ipRules'),
+        ipTesting: $('ipTesting'),
+        ipAnalytics: $('ipAnalytics'),
+        ipSafety: $('ipSafety'),
+
+        btnConfigureStep: $('btnConfigureStep'),
+        stepConfigSummary: $('stepConfigSummary'),
+        fStepChannel: $('fStepChannel'),
+        fStepTime: $('fStepTime'),
+        fResFamily: $('fResFamily'),
+        fResVersion: $('fResVersion'),
+        fResVariant: $('fResVariant'),
+        btnOpenResource: $('btnOpenResource'),
+        
+        configStepOverlay: $('configStepOverlay'),
+        btnCloseConfigStep: $('btnCloseConfigStep'),
+        btnCancelConfigStep: $('btnCancelConfigStep'),
+        btnSaveConfigStep: $('btnSaveConfigStep'),
+        modalStepChannel: $('modalStepChannel'),
+        modalStepTime: $('modalStepTime'),
+        modalResFamily: $('modalResFamily'),
+        modalResVersion: $('modalResVersion'),
+        modalResVariant: $('modalResVariant'),
+        btnOpenResourceModal: $('btnOpenResourceModal'),
+        fStepSummary: $('fStepSummary'),
+        fStepTitle: $('fStepTitle'),
+        fStepBody: $('fStepBody'),
+        smsCounter: $('smsCounter'),
+        titleWrap: $('titleWrap'),
+        bodyWrap: $('bodyWrap'),
+        lblStepTitle: $('lblStepTitle'),
+        lblStepBody: $('lblStepBody'),
+        fCtaLabel: $('fCtaLabel'),
+        fLinkMode: $('fLinkMode'),
+        directUrlWrap: $('directUrlWrap'),
+        fDirectUrl: $('fDirectUrl'),
+        linkPreview: $('linkPreview'),
+
+        fRuleOptIn: $('fRuleOptIn'),
+        fRuleNotClickedHours: $('fRuleNotClickedHours'),
+        fRuleReturnedDays: $('fRuleReturnedDays'),
+        fRuleWindowStart: $('fRuleWindowStart'),
+        fRuleWindowEnd: $('fRuleWindowEnd'),
+
+        fVariant: $('fVariant'),
+        btnPromote: $('btnPromote'),
+        btnPause: $('btnPause'),
+
+        anPeriod7: $('anPeriod7'),
+        anPeriod30: $('anPeriod30'),
+        anPeriod90: $('anPeriod90'),
+        kpiStrip: $('kpiStrip'),
+        funnelView: $('funnelView'),
+        stepsTable: $('stepsTable'),
+        variantsSection: $('variantsSection'),
+        variantsTable: $('variantsTable'),
+
+        fSafetyCooldownHours: $('fSafetyCooldownHours'),
+
+        inspectorStatus: $('inspectorStatus'),
+        btnSaveDraft: $('btnSaveDraft'),
+        btnPublishUpdate: $('btnPublishUpdate'),
+
+        wizardOverlay: $('wizardOverlay'),
+        btnCloseWizard: $('btnCloseWizard'),
+        wizSteps: $('wizSteps'),
+        wiz1: $('wiz1'),
+        wiz2: $('wiz2'),
+        wiz3: $('wiz3'),
+        wizName: $('wizName'),
+        wizTemplates: $('wizTemplates'),
+        wizExperienceChecks: $('wizExperienceChecks'),
+        wizSummary: $('wizSummary'),
+        btnWizBack: $('btnWizBack'),
+        btnWizNext: $('btnWizNext'),
+
+        addStepOverlay: $('addStepOverlay'),
+        btnCloseAddStep: $('btnCloseAddStep'),
+        addStepTime: $('addStepTime'),
+        addStepChannel: $('addStepChannel'),
+        btnConfirmAddStep: $('btnConfirmAddStep'),
+        addStepCustomWrap: $('addStepCustomWrap'),
+        addStepCustomDays: $('addStepCustomDays'),
+        addStepResourceMode: $('addStepResourceMode'),
+        addStepExistingResource: $('addStepExistingResource'),
+        addStepNewResource: $('addStepNewResource'),
+        addStepNewTitle: $('addStepNewTitle'),
+        addStepFamily: $('addStepFamily'),
+        addStepVersion: $('addStepVersion'),
+        addStepVariant: $('addStepVariant'),
+
+        publishOverlay: $('publishOverlay'),
+        publishSummaryLead: $('publishSummaryLead'),
+        publishSummaryList: $('publishSummaryList'),
+        btnClosePublish: $('btnClosePublish'),
+        btnCancelPublish: $('btnCancelPublish'),
+        btnConfirmPublish: $('btnConfirmPublish'),
+      };
+
+      function getExperience(id){ return model.experiences.find(e => e.id === id); }
+      function getJourney(id){ return model.journeys.find(j => j.id === id); }
+      function getFamily(id){ return model.resources.families.find(f => f.id === id); }
+      function getVersion(fam, versionId){ return (fam?.versions || []).find(v => v.id === versionId); }
+      function getVariant(ver, id){ return (ver?.variants || []).find(v => v.id === id); }
+      function getStep(journey, id){ return (journey?.steps || []).find(s => s.id === id); }
+
+      function channelLabel(ch){ return ch === 'sms' ? 'SMS' : (ch === 'email' ? 'Email' : 'Dashboard'); }
+
+      function statusChip(status){
+        const s = safe(status || 'draft');
+        const cls = s === 'active' ? 'ok' : (s === 'paused' ? 'warn' : (s === 'archived' ? 'bad' : 'warn'));
+        return '<span class="chip ' + cls + '">' + s.toUpperCase() + '</span>';
+      }
+
+      function resourceLabel(familyId){
+        const fam = getFamily(familyId);
+        return fam ? fam.title : '(select a resource)';
+      }
+
+      function conditionText(step){
+        const rules = step.rules || {};
+        const parts = [];
+        if (step.channel === 'web') {
+          parts.push('Always');
+        } else {
+          if (rules.requires_opt_in) parts.push('Only if opted-in');
+          if ((rules.not_clicked_within_hours || 0) > 0) parts.push('and not clicked within ' + rules.not_clicked_within_hours + 'h');
+          if ((rules.returned_within_days || 0) > 0) parts.push('and returned within ' + rules.returned_within_days + 'd');
+          if (rules.window_start && rules.window_end) parts.push('during ' + rules.window_start + '–' + rules.window_end);
+          if (!parts.length) parts.push('Always');
+        }
+        return parts.join(' ');
+      }
+
+      function renderBreadcrumb(){
+        const exp = getExperience(activeExperienceId);
+        const journey = getJourney(activeJourneyId);
+        dom.breadExp.textContent = safe(exp?.slug || '—');
+        dom.breadJourney.textContent = safe(journey?.name || '—');
+      }
+
+      function renderStateBlock(){
+        const dryRun = !!model.settings?.dry_run;
+        const draft = hasDraftChanges();
+        
+        dom.statusMode.textContent = dryRun ? 'Dry run' : 'Live';
+        dom.statusDraft.textContent = draft ? 'Unsaved changes' : 'Published';
+        
+        dom.btnPublishTop.disabled = !draft;
+        
+        dom.dryRunState.textContent = dryRun ? 'ON' : 'OFF';
+        dom.dryRunState.classList.remove('ok','warn');
+        dom.dryRunState.classList.add(dryRun ? 'warn' : 'ok');
+      }
+
+      function showToast(message, type = 'success'){
+        const existing = document.querySelector('.toast');
+        if (existing) existing.remove();
+        
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => toast.remove(), 3000);
+      }
+
+      function setRailTab(tab){
+        dom.railTabExperiences.setAttribute('aria-selected', String(tab === 'experiences'));
+        dom.railTabJourneys.setAttribute('aria-selected', String(tab === 'journeys'));
+        dom.railPaneExperiences.hidden = tab !== 'experiences';
+        dom.railPaneJourneys.hidden = tab !== 'journeys';
+      }
+
+      function getSearchText(){ return safe(dom.railSearch.value).trim().toLowerCase(); }
+
+      function renderRailLists(){
+        const q = getSearchText();
+
+        const exps = model.experiences.slice().sort((a,b) => safe(a.slug).localeCompare(safe(b.slug)));
+        dom.experienceList.innerHTML = '';
+        exps.filter((e) => !q || safe(e.slug).toLowerCase().includes(q)).forEach((e) => {
+          const j = getJourney(e.default_journey_id);
+          const row = document.createElement('div');
+          row.className = 'row' + (e.id === activeExperienceId ? ' isActive' : '');
+          row.innerHTML =
+            '<div class="rowMain">' +
+              '<div class="rowName">' + safe(e.slug) + '</div>' +
+              '<div class="rowMeta">Journey: ' + safe(j?.name || '(unassigned)') + '  ' + new Date(e.updated_at).toLocaleString() + '</div>' +
+            '</div>' +
+            '<div>' + statusChip(e.status) + '</div>';
+          row.addEventListener('click', () => {
+            activeExperienceId = e.id;
+            if (e.default_journey_id) {
+              activeJourneyId = e.default_journey_id;
+              selectedStepId = getJourney(activeJourneyId)?.steps?.[0]?.id || '';
+            }
+            renderAll();
+          });
+          dom.experienceList.appendChild(row);
+        });
+
+        const journeys = model.journeys.slice().sort((a,b) => safe(a.name).localeCompare(safe(b.name)));
+        dom.journeyList.innerHTML = '';
+        journeys.filter((j) => !q || safe(j.name).toLowerCase().includes(q)).forEach((j) => {
+          const row = document.createElement('div');
+          row.className = 'row' + (j.id === activeJourneyId ? ' isActive' : '');
+          row.innerHTML =
+            '<div class="rowMain">' +
+              '<div class="rowName">' + safe(j.name) + '</div>' +
+              '<div class="rowMeta">Last edited: ' + new Date(j.updated_at).toLocaleString() + '</div>' +
+            '</div>' +
+            '<div>' + statusChip(j.status) + '</div>';
+          row.addEventListener('click', () => {
+            activeJourneyId = j.id;
+            selectedStepId = j.steps?.[0]?.id || '';
+            renderAll();
+          });
+          dom.journeyList.appendChild(row);
+        });
+      }
+
+      function renderPreviewHtml(step){
+        const title = safe(step.content?.title || '');
+        const body = safe(step.content?.body || '');
+        const cta = safe(step.content?.cta_label || 'Open your guide');
+        const linkMode = step.content?.link_mode || 'resume';
+        const link = (linkMode === 'direct') ? safe(step.content?.direct_url || '') : 'https://home2smart.com/resume?token=…';
+
+        if (step.channel === 'sms') {
+          return '<div class="smsBubble">' + safe(body || '(add SMS body)') + ' <span class="mono">' + safe(link) + '</span></div>';
+        }
+        if (step.channel === 'email') {
+          return (
+            '<div class="emailCard">' +
+              '<div style="font-weight:900;">' + (title || '(add subject/title)') + '</div>' +
+              '<div style="color: rgba(255,255,255,0.78); line-height: 1.4;">' + (body || '(add email body)') + '</div>' +
+              '<div style="margin-top:8px;"><span class="chip">CTA: ' + safe(cta) + '</span> <span class="chip">' + safe(linkMode) + '</span></div>' +
+            '</div>'
+          );
+        }
+        return (
+          '<div class="webCardPreview">' +
+            '<div style="font-weight:900; margin-bottom: 6px;">' + (title || 'Dashboard resource') + '</div>' +
+            '<div style="color: rgba(255,255,255,0.78); line-height: 1.4;">' + (body || '(dashboard summary/body)') + '</div>' +
+            '<div style="margin-top:10px;"><button class="btn small" type="button" disabled>' + safe(cta) + '</button> <span class="chip">' + safe(linkMode) + '</span></div>' +
+          '</div>'
+        );
+      }
+
+      function renderCustomerThread(journey){
+        const wrap = document.createElement('div');
+        wrap.className = 'thread';
+
+        const steps = (journey.steps || []).slice().sort((a,b) => timeGroupMinutes(a.time_group) - timeGroupMinutes(b.time_group));
+
+        steps.forEach((s) => {
+          const item = document.createElement('div');
+          item.className = 'threadItem' + (s.id === selectedStepId ? ' isSelected' : '');
+          const when = timeGroupLabel(s.time_group);
+          const cond = conditionText(s);
+
+          item.innerHTML =
+            '<div class="threadTop">' +
+              '<div><div class="threadWhen">' + safe(when) + '. ' + safe(channelLabel(s.channel)) + '. ' + safe(cond) + '</div></div>' +
+              '<div>' + statusChip(s.status) + '</div>' +
+            '</div>' +
+            '<div>' + renderPreviewHtml(s) + '</div>';
+
+          item.addEventListener('click', () => { selectedStepId = s.id; renderAll(); });
+          wrap.appendChild(item);
+        });
+
+        dom.canvasContent.innerHTML = '';
+        dom.canvasContent.appendChild(wrap);
+      }
+
+      function renderTimeline(journey){
+        const steps = (journey.steps || []);
+        const byGroup = {};
+        steps.forEach((s) => {
+          if (!byGroup[s.time_group]) byGroup[s.time_group] = [];
+          byGroup[s.time_group].push(s);
+        });
+
+        dom.canvasContent.innerHTML = '';
+
+        // Always show core time groups: instant, d1, d3
+        const coreGroups = [
+          { key: 'instant', label: 'Instant', prompt: 'No instant steps. Click to add dashboard guide or SMS intro (opt-in required).' },
+          { key: 'd1', label: '+1 day', prompt: 'No +1 day steps. Click to add SMS follow-up (opt-in only) or email reminder.' },
+          { key: 'd3', label: '+3 days', prompt: 'No +3 days steps. Click to add email reminder or dashboard re-engagement.' },
+        ];
+
+        // Add any custom time groups from existing steps
+        const customKeys = new Set();
+        steps.forEach((s) => {
+          if (!['instant', 'd1', 'd3'].includes(s.time_group)) {
+            customKeys.add(s.time_group);
+          }
+        });
+        customKeys.forEach((key) => {
+          coreGroups.push({ key, label: timeGroupLabel(key), prompt: '' });
+        });
+
+        coreGroups.forEach((tg) => {
+          const groupSteps = byGroup[tg.key] || [];
+          const count = groupSteps.length;
+
+          const group = document.createElement('div');
+          group.className = 'timeGroup';
+          group.innerHTML =
+            '<div class="tgHeader">' +
+              '<div class="tgName">' + tg.label + '</div>' +
+              '<span class="tgCount">' + count + '</span>' +
+            '</div>';
+
+          if (count === 0 && tg.prompt) {
+            const prompt = document.createElement('div');
+            prompt.className = 'emptyGroupPrompt';
+            prompt.textContent = tg.prompt;
+            prompt.addEventListener('click', () => openAddStepModal(tg.key));
+            group.appendChild(prompt);
+          }
+
+          groupSteps.forEach((s) => {
+            const card = document.createElement('div');
+            card.className = 'stepCard' + (s.id === selectedStepId ? ' isSelected' : '');
+            const famTitle = resourceLabel(s.resource_ref?.family_id);
+            const fam = getFamily(s.resource_ref?.family_id);
+            const ver = getVersion(fam, s.resource_ref?.version_id);
+            const variant = getVariant(ver, s.resource_ref?.variant_id);
+            const resourceRef = safe(fam?.title || 'Unknown') + ' / ' + safe(ver?.label || 'v?') + ' / ' + safe(variant?.key || '?');
+            const mm = s.metrics_mock || { delivered: 0, ctr: 0, returns: 0, avg_time_sec: 0 };
+            const delivered = Number.isFinite(mm.delivered) ? mm.delivered : 0;
+
+            card.innerHTML =
+              '<div class="stepTop">' +
+                '<div class="stepLeft">' +
+                  '<div style="display: flex; align-items: center; gap: var(--space-8);">' +
+                    '<span class="badge">' + channelLabel(s.channel) + '</span>' +
+                    statusChip(s.status) +
+                  '</div>' +
+                  '<div class="stepTitleText">' + safe(s.content?.title || famTitle) + '</div>' +
+                  '<div class="stepResourceRef">' + resourceRef + '</div>' +
+                '</div>' +
+                '<div class="cardMenuWrap">' +
+                  '<button type="button" class="btn small kebabBtn" data-kebab aria-haspopup="menu" aria-expanded="false" title="More">' +
+                    '<span class="kebabGlyph">…</span>' +
+                  '</button>' +
+                  '<div class="cardMenu" aria-hidden="true" role="menu">' +
+                    '<button type="button" class="cardMenuItem" data-action="up" role="menuitem"><span>Move up</span><span class="meta">↑</span></button>' +
+                    '<button type="button" class="cardMenuItem" data-action="down" role="menuitem"><span>Move down</span><span class="meta">↓</span></button>' +
+                    '<button type="button" class="cardMenuItem" data-action="delete" role="menuitem"><span>Delete step</span><span class="meta">Del</span></button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="stepSummary">' + safe(s.summary || '(add a 1-line summary for operators)') + '</div>' +
+              '<div class="miniMetrics">' +
+                '<span>Last 30d</span>' +
+                '<span>n=' + delivered + '</span>' +
+                '<span>CTR ' + Math.round((mm.ctr || 0) * 100) + '%</span>' +
+                '<span>Returns ' + Math.round((mm.returns || 0) * 100) + '%</span>' +
+                '<span>Avg ' + (mm.avg_time_sec || 0) + 's</span>' +
+              '</div>';
+
+            card.addEventListener('click', () => { selectedStepId = s.id; renderAll(); });
+
+            const kebabBtn = card.querySelector('[data-kebab]');
+            const menu = card.querySelector('.cardMenu');
+
+            kebabBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              const isOpen = menu.getAttribute('aria-hidden') === 'false';
+              menu.setAttribute('aria-hidden', isOpen ? 'true' : 'false');
+              kebabBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+            });
+
+            menu.querySelectorAll('[data-action]').forEach((btn) => {
+              btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                menu.setAttribute('aria-hidden', 'true');
+                kebabBtn.setAttribute('aria-expanded', 'false');
+                const action = btn.getAttribute('data-action');
+                if (action === 'up') moveStep(journey, s.id, -1);
+                if (action === 'down') moveStep(journey, s.id, +1);
+                if (action === 'delete') {
+                  if (!confirm('Delete this step?')) return;
+                  journey.steps = (journey.steps || []).filter(x => x.id !== s.id);
+                  if (selectedStepId === s.id) selectedStepId = journey.steps[0]?.id || '';
+                  journey.updated_at = nowIso();
+                  pushHistory('delete-step');
+                  saveModel(model);
+                  renderAll();
+                }
+              });
+            });
+
+            group.appendChild(card);
+          });
+
+          dom.canvasContent.appendChild(group);
+        });
+      }
+
+      function renderCanvas(){
+        const journey = getJourney(activeJourneyId);
+        if (!journey) {
+          dom.canvasContent.innerHTML = '<div class="help">Select a journey.</div>';
+          return;
+        }
+        if (customerPreviewMode) renderCustomerThread(journey);
+        else renderTimeline(journey);
+      }
+
+      function pickDefaultResourceRef(){
+        const fam = model.resources.families[0];
+        const ver = fam?.versions?.[0];
+        const va = ver?.variants?.[0];
+        return { family_id: fam?.id || '', version_id: ver?.id || '', variant_id: va?.id || '' };
+      }
+
+      function addStep(journey, timeGroup, channel, resourceRef){
+        const ref = resourceRef || pickDefaultResourceRef();
+        const step = {
+          id: uid(),
+          channel: channel || 'web',
+          time_group: timeGroup,
+          status: journey.status === 'active' ? 'active' : 'draft',
+          resource_ref: ref,
+          summary: '',
+          content: { title: 'New step', body: '', cta_label: 'Open your guide', link_mode: 'resume', direct_url: '' },
+          rules: { requires_opt_in: true, not_clicked_within_hours: 0, returned_within_days: 0, window_start: '', window_end: '' },
+          testing: { active_variant_id: ref.variant_id },
+          safety: { cooldown_hours: 0 },
+          metrics_mock: { delivered: 180, ctr: 0.12, returns: 0.08, avg_time_sec: 40 },
+        };
+        if (step.channel === 'sms' || step.channel === 'email') step.rules.requires_opt_in = true;
+        journey.steps.push(step);
+        journey.updated_at = nowIso();
+        selectedStepId = step.id;
+        pushHistory('add-step');
+        saveModel(model);
+        renderAll();
+      }
+
+      function slugify(input){
+        const s = safe(input).trim().toLowerCase();
+        const out = s.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        return out || ('resource_' + uid().slice(0, 6));
+      }
+
+      function createResourceFamily(title){
+        const famId = uid();
+        const verId = uid();
+        const varId = uid();
+        const fam = {
+          id: famId,
+          title: safe(title).trim() || 'New resource',
+          slug: slugify(title),
+          pillar: 'general',
+          stage: 'instant',
+          status: 'active',
+          tags: [],
+          updated_at: nowIso(),
+          versions: [
+            {
+              id: verId,
+              label: 'v1',
+              status: 'active',
+              created_at: nowIso(),
+              variants: [
+                { id: varId, key: 'A', status: 'active', weight: 100, content: { base: '' }, metrics_mock: { clicks: 0, returns: 0, avg_time_sec: 0 } },
+              ],
+            },
+          ],
+        };
+        model.resources.families.push(fam);
+        model.meta.updated_at = nowIso();
+        saveModel(model);
+        return { family_id: famId, version_id: verId, variant_id: varId };
+      }
+
+      function fillAddStepResourceSelectors(){
+        console.log('fillAddStepResourceSelectors called, families:', model.resources.families.length);
+        const families = model.resources.families.slice().sort((a,b) => safe(a.title).localeCompare(safe(b.title)));
+        dom.addStepFamily.innerHTML = '';
+        families.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = safe(f.title);
+          dom.addStepFamily.appendChild(opt);
+        });
+        console.log('Added', families.length, 'families to dropdown');
+
+        const famId = dom.addStepFamily.value || families[0]?.id || '';
+        dom.addStepFamily.value = famId;
+        const fam = getFamily(famId);
+        const versions = (fam?.versions || []);
+
+        dom.addStepVersion.innerHTML = '';
+        versions.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = safe(v.label || 'v?');
+          dom.addStepVersion.appendChild(opt);
+        });
+        const verId = dom.addStepVersion.value || versions[0]?.id || '';
+        dom.addStepVersion.value = verId;
+
+        const ver = versions.find(v => v.id === verId) || versions[0];
+        const variants = (ver?.variants || []);
+
+        dom.addStepVariant.innerHTML = '';
+        variants.forEach((va) => {
+          const opt = document.createElement('option');
+          opt.value = va.id;
+          opt.textContent = safe(va.key) + ' · ' + safe(va.status) + ' · ' + safe(va.weight) + '%';
+          dom.addStepVariant.appendChild(opt);
+        });
+        dom.addStepVariant.value = dom.addStepVariant.value || variants[0]?.id || '';
+        console.log('Dropdowns populated - Family:', dom.addStepFamily.value, 'Version:', dom.addStepVersion.value, 'Variant:', dom.addStepVariant.value);
+      }
+
+      function moveStep(journey, stepId, delta){
+        const idx = (journey.steps || []).findIndex(s => s.id === stepId);
+        if (idx < 0) return;
+        const s = journey.steps[idx];
+        const groupKey = s.time_group;
+        const indices = journey.steps.map((x, i) => ({ x, i })).filter(p => p.x.time_group === groupKey).map(p => p.i);
+        const pos = indices.indexOf(idx);
+        const nextPos = pos + delta;
+        if (nextPos < 0 || nextPos >= indices.length) return;
+        const swapIdx = indices[nextPos];
+        const tmp = journey.steps[idx];
+        journey.steps[idx] = journey.steps[swapIdx];
+        journey.steps[swapIdx] = tmp;
+        journey.updated_at = nowIso();
+        saveModel(model);
+        renderAll();
+      }
+
+      function renderInspectorResourceSelectors(step){
+        const families = model.resources.families.slice().sort((a,b) => safe(a.title).localeCompare(safe(b.title)));
+        dom.fResFamily.innerHTML = '';
+        families.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          const pillarTag = f.pillar ? '[' + safe(f.pillar).toUpperCase() + ']' : '';
+          const channelTag = f.channel ? '[' + safe(f.channel).toUpperCase() + ']' : '';
+          const statusTag = f.status === 'retired' ? '[RETIRED]' : (f.status === 'active' ? '' : '[' + safe(f.status).toUpperCase() + ']');
+          const tags = [pillarTag, channelTag, statusTag].filter(Boolean).join(' ');
+          opt.textContent = safe(f.title) + (tags ? ' ' + tags : '');
+          dom.fResFamily.appendChild(opt);
+        });
+
+        const familyId = step.resource_ref?.family_id || families[0]?.id || '';
+        dom.fResFamily.value = familyId;
+        const fam = getFamily(familyId);
+
+        const versions = (fam?.versions || []);
+        dom.fResVersion.innerHTML = '';
+        versions.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          const dateStr = shortDate(v.created_at);
+          opt.textContent = safe(v.label || 'v?') + (dateStr !== '—' ? ' · ' + dateStr : '');
+          dom.fResVersion.appendChild(opt);
+        });
+
+        const versionId = step.resource_ref?.version_id || versions[0]?.id || '';
+        dom.fResVersion.value = versionId;
+        const ver = getVersion(fam, versionId) || versions[0];
+
+        const variants = (ver?.variants || []);
+        dom.fResVariant.innerHTML = '';
+        variants.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          const statusPart = v.status === 'active' ? 'active' : v.status;
+          opt.textContent = safe(v.key) + ' (' + statusPart + ', ' + safe(v.weight) + '%)';
+          dom.fResVariant.appendChild(opt);
+        });
+        dom.fResVariant.value = step.resource_ref?.variant_id || variants[0]?.id || '';
+      }
+
+      function refreshInspectorResourceOptions(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return;
+
+        const families = model.resources.families.slice().sort((a,b) => safe(a.title).localeCompare(safe(b.title)));
+        const fam = getFamily(dom.fResFamily.value) || families[0];
+        const versions = (fam?.versions || []);
+        const currentVersionId = dom.fResVersion.value;
+
+        dom.fResVersion.innerHTML = '';
+        versions.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          const dateStr = shortDate(v.created_at);
+          opt.textContent = safe(v.label || 'v?') + (dateStr !== '—' ? ' · ' + dateStr : '');
+          dom.fResVersion.appendChild(opt);
+        });
+        dom.fResVersion.value = versions.some(v => v.id === currentVersionId) ? currentVersionId : (versions[0]?.id || '');
+
+        const ver = getVersion(fam, dom.fResVersion.value) || versions[0];
+        const variants = (ver?.variants || []);
+        const currentVariantId = dom.fResVariant.value;
+
+        dom.fResVariant.innerHTML = '';
+        variants.forEach((va) => {
+          const opt = document.createElement('option');
+          opt.value = va.id;
+          const statusPart = va.status === 'active' ? 'active' : va.status;
+          opt.textContent = safe(va.key) + ' (' + statusPart + ', ' + safe(va.weight) + '%)';
+          dom.fResVariant.appendChild(opt);
+        });
+        dom.fResVariant.value = variants.some(v => v.id === currentVariantId) ? currentVariantId : (variants[0]?.id || '');
+      }
+
+      function renderVariantSelect(step){
+        dom.fVariant.innerHTML = '';
+        const fam = getFamily(step.resource_ref?.family_id);
+        const ver = getVersion(fam, step.resource_ref?.version_id) || fam?.versions?.[0];
+        const vars = (ver?.variants || []);
+        vars.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          const statusPart = v.status === 'active' ? 'active' : v.status;
+          opt.textContent = safe(v.key) + ' (' + statusPart + ', ' + safe(v.weight) + '%)';
+          dom.fVariant.appendChild(opt);
+        });
+        dom.fVariant.value = step.testing?.active_variant_id || step.resource_ref?.variant_id || vars[0]?.id || '';
+      }
+
+      function updateSmsCounter(){
+        const body = safe(dom.fStepBody.value);
+        const n = body.length;
+        const segments = n === 0 ? 0 : Math.ceil(n / 160);
+        const note = n > 300 ? ' (too long)' : (n > 160 ? ' (multi-part likely)' : '');
+        dom.smsCounter.textContent = 'SMS: ' + n + ' chars · ' + segments + ' segment(s)' + note;
+      }
+
+      function applyChannelFieldVisibility(channel){
+        const ch = channel || 'web';
+        const ctaSection = document.getElementById('ctaSection');
+        
+        if (ch === 'sms') {
+          dom.titleWrap.hidden = true;
+          dom.bodyWrap.hidden = false;
+          dom.lblStepBody.textContent = 'SMS body';
+          dom.smsCounter.style.display = '';
+          if (ctaSection) ctaSection.style.display = 'none';
+        } else if (ch === 'email') {
+          dom.titleWrap.hidden = false;
+          dom.bodyWrap.hidden = false;
+          dom.lblStepTitle.textContent = 'Subject';
+          dom.lblStepBody.textContent = 'Email body';
+          dom.smsCounter.style.display = 'none';
+          if (ctaSection) ctaSection.style.display = '';
+        } else {
+          dom.titleWrap.hidden = false;
+          dom.bodyWrap.hidden = false;
+          dom.lblStepTitle.textContent = 'Title';
+          dom.lblStepBody.textContent = 'Body';
+          dom.smsCounter.style.display = 'none';
+          if (ctaSection) ctaSection.style.display = '';
+        }
+      }
+
+      function updateLivePreview(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return;
+        
+        step.content = step.content || {};
+        step.content.title = safe(dom.fStepTitle.value).trim();
+        step.content.body = safe(dom.fStepBody.value).trim();
+        step.content.cta_label = safe(dom.fCtaLabel.value).trim() || 'Open your guide';
+        step.channel = dom.fStepChannel.value;
+        
+        dom.livePreview.innerHTML = renderPreviewHtml(step);
+        updateLinkPreview();
+        updateHomeownerWarnings();
+      }
+
+      function updateLinkPreview(){
+        const mode = dom.fLinkMode.value;
+        const directUrl = safe(dom.fDirectUrl.value).trim();
+        let preview = '';
+        if (mode === 'resume') {
+          preview = 'https://home2smart.com/resume?token=xxx';
+        } else if (mode === 'guide') {
+          preview = 'https://home2smart.com/guide?token=xxx';
+        } else if (mode === 'direct') {
+          preview = directUrl || '(enter URL above)';
+        }
+        dom.linkPreview.textContent = preview;
+      }
+
+      function checkHomeownerStandards(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return [];
+        
+        const warnings = [];
+        const title = safe(step.content?.title || '').toLowerCase();
+        const body = safe(step.content?.body || '').toLowerCase();
+        
+        // Check for tech jargon
+        const jargon = ['api', 'endpoint', 'payload', 'webhook', 'json', 'xml', 'database', 'cache', 'server'];
+        jargon.forEach((word) => {
+          if (title.includes(word) || body.includes(word)) {
+            warnings.push('Avoid tech jargon ("' + word + '") in customer-facing copy.');
+          }
+        });
+        
+        // Check SMS opt-in
+        if (step.channel === 'sms' && step.rules?.requires_opt_in !== true) {
+          warnings.push('SMS requires opt-in. Enable in Rules tab.');
+        }
+        
+        // Check duplicate resource family in journey
+        const familyId = step.resource_ref?.family_id;
+        if (familyId && journey) {
+          const sameFamily = (journey.steps || []).filter(s => s.id !== step.id && s.resource_ref?.family_id === familyId);
+          if (sameFamily.length > 0) {
+            warnings.push('Another step uses this resource family. Ensure this is intentional.');
+          }
+        }
+        
+        return warnings;
+      }
+
+      function updateHomeownerWarnings(){
+        const warnings = checkHomeownerStandards();
+        if (warnings.length > 0) {
+          dom.homeownerWarnings.innerHTML = warnings.map(w => '<div class=\"alert warn\" style=\"margin-bottom: var(--space-8);\">' + safe(w) + '</div>').join('');
+        } else {
+          dom.homeownerWarnings.innerHTML = '';
+        }
+      }
+
+      function setInspectorTab(name){
+        console.log('setInspectorTab called with:', name);
+        const tabs = [
+          ['content', dom.itContent, dom.ipContent],
+          ['rules', dom.itRules, dom.ipRules],
+          ['testing', dom.itTesting, dom.ipTesting],
+          ['analytics', dom.itAnalytics, dom.ipAnalytics],
+          ['safety', dom.itSafety, dom.ipSafety],
+        ];
+        tabs.forEach(([k, tab, pane]) => {
+          if (tab && pane) {
+            tab.setAttribute('aria-selected', String(k === name));
+            pane.hidden = k !== name;
+            console.log('Tab', k, '- selected:', k === name, 'hidden:', k !== name);
+          }
+        });
+        if (name === 'analytics') renderAnalytics();
+      }
+
+      function renderInspector(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+
+        if (!journey || !step) {
+          dom.inspectTitle.textContent = 'Editing Step: ';
+          dom.inspectSub.textContent = 'Select a step in the timeline';
+          dom.inspectStatusPill.innerHTML = '';
+          dom.livePreview.innerHTML = '<div class="help">No step selected.</div>';
+          dom.btnPublishUpdate.disabled = true;
+          if (dom.stepConfigSummary) {
+            dom.stepConfigSummary.textContent = 'Channel, timing, and resource settings';
+          }
+          return;
+        }
+
+        const whenLabel = timeGroupLabel(step.time_group);
+        dom.inspectTitle.textContent = 'Editing Step: ' + channelLabel(step.channel) + '  ' + whenLabel;
+        dom.inspectSub.textContent = conditionText(step);
+        dom.inspectStatusPill.innerHTML = statusChip(step.status);
+        dom.livePreview.innerHTML = renderPreviewHtml(step);
+
+        dom.fStepChannel.value = step.channel;
+        dom.fStepTime.value = step.time_group;
+        // Ensure any custom dN value is selectable.
+        if (dom.fStepTime.value !== step.time_group) {
+          const opt = document.createElement('option');
+          opt.value = step.time_group;
+          opt.textContent = timeGroupLabel(step.time_group);
+          dom.fStepTime.appendChild(opt);
+          dom.fStepTime.value = step.time_group;
+        }
+        renderInspectorResourceSelectors(step);
+        dom.fStepSummary.value = safe(step.summary || '');
+        dom.fStepTitle.value = safe(step.content?.title || '');
+        dom.fStepBody.value = safe(step.content?.body || '');
+        dom.fCtaLabel.value = safe(step.content?.cta_label || 'Open your guide');
+        dom.fLinkMode.value = safe(step.content?.link_mode || 'resume');
+        dom.fDirectUrl.value = safe(step.content?.direct_url || '');
+        dom.directUrlWrap.hidden = dom.fLinkMode.value !== 'direct';
+
+        dom.fRuleOptIn.value = String(step.rules?.requires_opt_in !== false);
+        dom.fRuleNotClickedHours.value = String(step.rules?.not_clicked_within_hours || '');
+        dom.fRuleReturnedDays.value = String(step.rules?.returned_within_days || '');
+        dom.fRuleWindowStart.value = safe(step.rules?.window_start || '');
+        dom.fRuleWindowEnd.value = safe(step.rules?.window_end || '');
+
+        renderVariantSelect(step);
+        dom.fSafetyCooldownHours.value = String(step.safety?.cooldown_hours || '');
+        applyChannelFieldVisibility(step.channel);
+        updateSmsCounter();
+        updateLinkPreview();
+        updateHomeownerWarnings();
+        
+        // Update the Configure Step button summary
+        if (dom.stepConfigSummary) {
+          const channel = channelLabel(step.channel);
+          const time = timeGroupLabel(step.time_group);
+          const familyId = step.resource_ref?.family_id;
+          const family = model.resources.families.find(f => f.id === familyId);
+          const familyName = family?.title || 'No resource';
+          dom.stepConfigSummary.textContent = `${channel} • ${time} • ${familyName}`;
+        }
+      }
+
+      function computeBlockingIssues(){
+        const issues = [];
+        const journey = getJourney(activeJourneyId);
+        const exp = getExperience(activeExperienceId);
+
+        if (!exp) issues.push('No experience selected.');
+        if (!journey) issues.push('No journey selected.');
+        if (exp && journey && exp.default_journey_id !== journey.id) issues.push('This experience is mapped to a different journey.');
+        if (!journey?.steps?.length) issues.push('Journey has no steps.');
+
+        (journey?.steps || []).forEach((s, idx) => {
+          if (!s.resource_ref?.family_id) issues.push('Step ' + (idx+1) + ' missing resource.');
+          if (!s.content?.title) issues.push('Step ' + (idx+1) + ' missing title.');
+          if ((s.channel === 'sms' || s.channel === 'email') && s.rules?.requires_opt_in !== true) issues.push('Opt-in required for SMS/email (step ' + (idx+1) + ').');
+          if (s.content?.link_mode === 'direct' && !s.content?.direct_url) issues.push('Direct URL missing (step ' + (idx+1) + ').');
+        });
+
+        if (model.settings?.dry_run) issues.push('Dry run is ON (turn off to publish).');
+        return issues;
+      }
+
+      function renderPublishGating(){
+        const issues = computeBlockingIssues();
+        const draft = hasDraftChanges();
+        const ok = issues.length === 0 && draft;
+        dom.btnPublishTop.disabled = !ok;
+        dom.btnPublishUpdate.disabled = !ok;
+        if (!ok) {
+          if (issues.length) dom.btnPublishTop.title = issues.join(' ');
+          else dom.btnPublishTop.title = 'No draft changes to publish.';
+          dom.btnPublishUpdate.textContent = 'Publish Update (blocked)';
+        } else {
+          dom.btnPublishTop.title = 'Publish experience mapping + journey updates';
+          dom.btnPublishUpdate.textContent = 'Publish Update';
+        }
+      }
+
+      function openPublishModal(){
+        const lines = publishSummaryLines();
+        dom.publishSummaryLead.textContent = model.settings?.dry_run
+          ? 'Dry run is ON (turn off to publish).'
+          : 'Review what will be saved to the CRM backend.';
+        dom.publishSummaryList.innerHTML = lines.map((l) => '<div>• ' + safe(l) + '</div>').join('');
+        dom.publishOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+      function closePublishModal(){
+        dom.publishOverlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      // Configure Step Modal
+      function openConfigStepModal(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return;
+
+        // Populate families
+        const families = model.resources.families.slice().sort((a,b) => safe(a.title).localeCompare(safe(b.title)));
+        dom.modalResFamily.innerHTML = '';
+        families.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = safe(f.title);
+          dom.modalResFamily.appendChild(opt);
+        });
+
+        // Sync modal fields from current step
+        dom.modalStepChannel.value = step.channel;
+        dom.modalStepTime.value = step.time_group;
+        dom.modalResFamily.value = step.resource_ref?.family_id || '';
+        
+        // Populate versions and variants for selected family
+        populateModalVersions();
+        dom.modalResVersion.value = step.resource_ref?.version_id || '';
+        
+        populateModalVariants();
+        dom.modalResVariant.value = step.resource_ref?.variant_id || '';
+        
+        updateStepConfigSummary();
+        
+        dom.configStepOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeConfigStepModal(){
+        dom.configStepOverlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      function saveConfigStepModal(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return;
+
+        // Save from modal to step
+        step.channel = dom.modalStepChannel.value;
+        step.time_group = dom.modalStepTime.value;
+        step.resource_ref = {
+          family_id: dom.modalResFamily.value,
+          version_id: dom.modalResVersion.value,
+          variant_id: dom.modalResVariant.value,
+        };
+
+        // Sync hidden fields
+        dom.fStepChannel.value = step.channel;
+        dom.fStepTime.value = step.time_group;
+        dom.fResFamily.value = step.resource_ref.family_id;
+        dom.fResVersion.value = step.resource_ref.version_id;
+        dom.fResVariant.value = step.resource_ref.variant_id;
+
+        markDraftChange();
+        saveModel(model);
+        pushHistory('configure step');
+        renderAll();
+        closeConfigStepModal();
+        showToast('Step configuration saved', 'success');
+      }
+
+      function populateModalVersions(){
+        const familyId = dom.modalResFamily.value;
+        const family = model.resources.families.find(f => f.id === familyId);
+        dom.modalResVersion.innerHTML = '';
+        if (!family) return;
+        
+        const versions = family.versions || [];
+        versions.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = (v.version !== undefined && v.version !== null) ? `v${v.version}` : safe(v.id);
+          dom.modalResVersion.appendChild(opt);
+        });
+
+        // Ensure the selection is always valid.
+        if (!dom.modalResVersion.value && versions[0]?.id) dom.modalResVersion.value = versions[0].id;
+      }
+
+      function populateModalVariants(){
+        const familyId = dom.modalResFamily.value;
+        const versionId = dom.modalResVersion.value;
+        const family = model.resources.families.find(f => f.id === familyId);
+        const versionObj = family?.versions.find(v => v.id === versionId);
+        
+        dom.modalResVariant.innerHTML = '';
+        if (!versionObj) return;
+        
+        const variants = versionObj.variants || [];
+        variants.forEach((va) => {
+          const opt = document.createElement('option');
+          opt.value = va.id;
+          opt.textContent = `${va.label} (${va.weight}%)`;
+          dom.modalResVariant.appendChild(opt);
+        });
+
+        // Ensure the selection is always valid.
+        if (!dom.modalResVariant.value && variants[0]?.id) dom.modalResVariant.value = variants[0].id;
+      }
+
+      function updateStepConfigSummary(){
+        const channel = dom.modalStepChannel.options[dom.modalStepChannel.selectedIndex]?.text || 'Dashboard';
+        const time = dom.modalStepTime.options[dom.modalStepTime.selectedIndex]?.text || 'Instant';
+        const familyId = dom.modalResFamily.value;
+        const family = model.resources.families.find(f => f.id === familyId);
+        const familyName = family?.title || 'No resource';
+        
+        dom.stepConfigSummary.textContent = `${channel} • ${time} • ${familyName}`;
+      }
+
+      function requestPublish(){
+        const issues = computeBlockingIssues();
+        if (issues.length) {
+          dom.inspectorStatus.textContent = 'Publish blocked: ' + issues[0];
+          return;
+        }
+        if (!hasDraftChanges()) {
+          dom.inspectorStatus.textContent = 'No draft changes to publish.';
+          return;
+        }
+        openPublishModal();
+      }
+
+      function syncInspectorToModel(){
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!journey || !step) return;
+
+        const oldContent = JSON.stringify(step.content);
+        const oldChannel = step.channel;
+
+        step.channel = dom.fStepChannel.value;
+        step.time_group = dom.fStepTime.value;
+
+        if (step.channel === 'sms' || step.channel === 'email') {
+          step.rules = step.rules || { requires_opt_in: true, not_clicked_within_hours: 0, returned_within_days: 0, window_start: '', window_end: '' };
+          step.rules.requires_opt_in = true;
+        }
+
+        const selectedFamilyId = dom.fResFamily.value;
+        const fam = getFamily(selectedFamilyId);
+        const ver = getVersion(fam, dom.fResVersion.value) || fam?.versions?.[0];
+        const va = getVariant(ver, dom.fResVariant.value) || ver?.variants?.[0];
+        step.resource_ref = { family_id: selectedFamilyId, version_id: ver?.id || '', variant_id: va?.id || '' };
+
+        step.summary = safe(dom.fStepSummary.value).trim();
+        step.content = step.content || {};
+        step.content.title = safe(dom.fStepTitle.value).trim();
+        step.content.body = safe(dom.fStepBody.value).trim();
+        step.content.cta_label = safe(dom.fCtaLabel.value).trim() || 'Open your guide';
+        step.content.link_mode = dom.fLinkMode.value;
+        step.content.direct_url = safe(dom.fDirectUrl.value).trim();
+        dom.directUrlWrap.hidden = dom.fLinkMode.value !== 'direct';
+        updateLinkPreview();
+
+        step.rules = step.rules || { requires_opt_in: true, not_clicked_within_hours: 0, returned_within_days: 0, window_start: '', window_end: '' };
+        step.rules.requires_opt_in = dom.fRuleOptIn.value === 'true';
+        step.rules.not_clicked_within_hours = parseInt(dom.fRuleNotClickedHours.value, 10) || 0;
+        step.rules.returned_within_days = parseInt(dom.fRuleReturnedDays.value, 10) || 0;
+        step.rules.window_start = safe(dom.fRuleWindowStart.value).trim();
+        step.rules.window_end = safe(dom.fRuleWindowEnd.value).trim();
+        if (step.channel === 'sms' || step.channel === 'email') step.rules.requires_opt_in = true;
+
+        step.testing = step.testing || {};
+        step.testing.active_variant_id = step.resource_ref.variant_id || dom.fVariant.value || step.testing.active_variant_id;
+
+        step.safety = step.safety || { cooldown_hours: 0 };
+        step.safety.cooldown_hours = parseInt(dom.fSafetyCooldownHours.value, 10) || 0;
+
+        journey.updated_at = nowIso();
+        
+        // Push history if meaningful changes were made
+        const newContent = JSON.stringify(step.content);
+        if (oldContent !== newContent || oldChannel !== step.channel) {
+          pushHistory('edit');
+        }
+        
+        saveModel(model);
+        applyChannelFieldVisibility(step.channel);
+        updateSmsCounter();
+        updateLivePreview();
+        renderAll();
+      }
+
+      function publishAll(){
+        const issues = computeBlockingIssues();
+        if (issues.length) {
+          dom.inspectorStatus.textContent = 'Publish blocked: ' + issues[0];
+          return;
+        }
+        const exp = getExperience(activeExperienceId);
+        const journey = getJourney(activeJourneyId);
+        if (!exp || !journey) return;
+
+        // Publish to backend first; only mark as published locally if backend write succeeds.
+        publishToBackend(exp, journey).then((result) => {
+          if (!result.success) {
+            dom.inspectorStatus.textContent = 'Publish failed: ' + safe(result.error || 'Unknown error');
+            showToast('Publish failed - not saved to backend', 'warn');
+            return;
+          }
+
+          exp.default_journey_id = journey.id;
+          exp.updated_at = nowIso();
+          journey.status = 'active';
+          (journey.steps || []).forEach((s) => { s.status = 'active'; });
+          journey.updated_at = nowIso();
+
+          model.meta = model.meta || {};
+          model.meta.last_published_at = nowIso();
+          model.meta.backend_refs = model.meta.backend_refs || {};
+          model.meta.backend_refs[publishKey(exp.id, journey.id)] = {
+            publish_key: result.result?.publish_key || publishKey(exp.id, journey.id),
+            campaign_id: result.result?.campaign_id || null,
+            published_at: nowIso(),
+          };
+
+          setPublishedSnapshot(exp.id, journey.id, snapshotForPublish(exp, journey));
+
+          saveModel(model);
+          pushHistory('publish');
+          dom.inspectorStatus.textContent = 'Published.';
+          showToast('Published to CRM backend', 'success');
+          renderAll();
+        });
+      }
+
+      // Publish to CRM backend (campaigns + templates)
+      async function publishToBackend(experience, journey){
+        try {
+          const payload = {
+            experience: {
+              id: experience.id,
+              slug: experience.slug,
+              status: experience.status
+            },
+            journey: {
+              id: journey.id,
+              name: journey.name,
+              status: journey.status,
+              metadata: journey.metadata,
+              steps: journey.steps.map(step => ({
+                id: step.id,
+                channel: step.channel,
+                time_group: step.time_group,
+                content: step.content,
+                rules: step.rules,
+                safety: step.safety,
+                resource_ref: step.resource_ref
+              }))
+            },
+            timestamp: nowIso()
+          };
+
+          const response = await fetch('/api/publish-journey', {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + (localStorage.getItem('auth_token') || '')
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            let detail = '';
+            try {
+              const errJson = await response.json();
+              if (errJson && errJson.error) detail = String(errJson.error);
+            } catch {}
+            throw new Error(detail || ('Backend publish failed (' + response.status + ')'));
+          }
+          const result = await response.json();
+          
+          console.log('✓ Published to CRM backend:', result);
+          return { success: true, result };
+        } catch (err) {
+          console.warn('Backend publish failed:', err.message);
+          return { success: false, error: err.message };
+        }
+      }
+
+      let wizardStep = 1;
+      let wizTemplate = 'instant_full';
+      let wizAssignedExperienceIds = new Set();
+
+      function openWizard(){
+        wizardStep = 1;
+        wizTemplate = 'instant_full';
+        wizAssignedExperienceIds = new Set([activeExperienceId].filter(Boolean));
+        if (dom.wizardOverlay) dom.wizardOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        if (dom.wizName) dom.wizName.value = '';
+        try {
+          renderWizard();
+        } catch (err) {
+          console.error('Wizard render failed:', err);
+          if (dom.wizSteps) dom.wizSteps.textContent = 'Wizard error';
+        }
+      }
+      function closeWizard(){
+        dom.wizardOverlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      function renderWizard(){
+        if (!dom.wizSteps || !dom.wiz1 || !dom.wiz2 || !dom.wiz3 || !dom.btnWizBack || !dom.btnWizNext || !dom.wizTemplates || !dom.wizExperienceChecks || !dom.wizSummary || !dom.wizName) {
+          console.warn('Wizard DOM missing; skipping render.');
+          return;
+        }
+        dom.wizSteps.textContent = 'Step ' + wizardStep + ' of 3';
+        dom.wiz1.hidden = wizardStep !== 1;
+        dom.wiz2.hidden = wizardStep !== 2;
+        dom.wiz3.hidden = wizardStep !== 3;
+        dom.btnWizBack.disabled = wizardStep === 1;
+        dom.btnWizNext.textContent = wizardStep === 3 ? 'Create journey' : 'Next';
+
+        Array.from(dom.wizTemplates.querySelectorAll('.templateCard')).forEach((card) => {
+          const t = card.getAttribute('data-template');
+          card.classList.toggle('isSelected', t === wizTemplate);
+        });
+
+        dom.wizExperienceChecks.innerHTML = '';
+        model.experiences.slice().sort((a,b) => safe(a.slug).localeCompare(safe(b.slug))).forEach((e) => {
+          const checked = wizAssignedExperienceIds.has(e.id);
+          const row = document.createElement('div');
+          row.className = 'row';
+          row.innerHTML =
+            '<div class="rowMain">' +
+              '<div class="rowName">' + safe(e.slug) + '</div>' +
+              '<div class="rowMeta">Currently mapped: ' + safe(getJourney(e.default_journey_id)?.name || '(unassigned)') + '</div>' +
+            '</div>' +
+            '<div><input type="checkbox" ' + (checked ? 'checked' : '') + ' /></div>';
+          const box = row.querySelector('input');
+          box.addEventListener('change', () => {
+            if (box.checked) wizAssignedExperienceIds.add(e.id);
+            else wizAssignedExperienceIds.delete(e.id);
+            renderWizard();
+          });
+          dom.wizExperienceChecks.appendChild(row);
+        });
+
+        const name = safe(dom.wizName.value).trim() || '(unnamed)';
+        dom.wizSummary.textContent = 'Name: ' + name + '  Template: ' + wizTemplate + '  Experiences: ' + (Array.from(wizAssignedExperienceIds).length || 0);
+      }
+
+      function createJourneyFromWizard(){
+        const name = safe(dom.wizName.value).trim() || 'New Journey';
+        const assigned = Array.from(wizAssignedExperienceIds);
+        const ref = pickDefaultResourceRef();
+
+        // Smart campaign naming based on template
+        const campaignPrefix = name + ' - ';
+        const timestamp = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+        
+        const mkStep = (channel, time_group, title, body) => ({
+          id: uid(),
+          channel,
+          time_group,
+          status: 'draft',
+          resource_ref: { ...ref },
+          summary: '', // Will auto-generate from content
+          content: { title, body, cta_label: 'Open your guide', link_mode: 'resume', direct_url: '' },
+          rules: { requires_opt_in: true, not_clicked_within_hours: 0, returned_within_days: 0, window_start: '09:00', window_end: '18:00' },
+          testing: { active_variant_id: ref.variant_id },
+          safety: { cooldown_hours: channel === 'sms' ? 24 : (channel === 'email' ? 48 : 0) },
+          metrics_mock: { delivered: Math.floor(Math.random()*700 + 120), ctr: Math.random()*0.2 + 0.08, returns: Math.random()*0.18 + 0.06, avg_time_sec: Math.floor(Math.random()*70 + 30) },
+        });
+
+        const journey = { 
+          id: uid(), 
+          name, 
+          status: 'draft', 
+          updated_at: nowIso(),
+          created_at: nowIso(),
+          metadata: {
+            campaign_type: wizTemplate,
+            created_by: 'admin',
+            created_date: timestamp,
+            total_steps: 0,
+            channels: []
+          },
+          steps: [] 
+        };
+        
+        if (wizTemplate === 'instant_full') {
+          journey.steps.push(mkStep('web','instant','Your instant guide is ready','Here is your personalized checklist to get started.'));
+          journey.steps.push(mkStep('sms','d1','Quick tip from yesterday','Need help picking the fastest fix? Reply YES for expert guidance.'));
+          journey.steps.push(mkStep('email','d3','Let us finish what you started','If you want a pro to handle this, here is how to schedule service.'));
+        } else if (wizTemplate === 'web_only') {
+          journey.steps.push(mkStep('web','instant','Your personalized guide','Here is your step-by-step checklist.'));
+        } else {
+          journey.steps.push(mkStep('web','instant','Your guide is ready','Here is your personalized checklist.'));
+          journey.steps.push(mkStep('sms','d1','Quick follow-up','Need help with the next step? Reply YES.'));
+          journey.steps.push(mkStep('email','d3','Complete your setup','Here are the final steps to finish your setup.'));
+        }
+        
+        // Enforce opt-in for SMS/email, set intelligent cooldowns
+        journey.steps.forEach((s) => { 
+          if (s.channel === 'sms' || s.channel === 'email') {
+            s.rules.requires_opt_in = true;
+            // SMS: 24h cooldown, Email: 48h cooldown (safety best practices)
+            if (!s.safety.cooldown_hours) {
+              s.safety.cooldown_hours = s.channel === 'sms' ? 24 : 48;
+            }
+          }
+        });
+
+        // Update metadata
+        journey.metadata.total_steps = journey.steps.length;
+        journey.metadata.channels = [...new Set(journey.steps.map(s => s.channel))];
+
+        model.journeys.push(journey);
+        if (assigned.length === 1) {
+          const e = getExperience(assigned[0]);
+          if (e) {
+            e.default_journey_id = journey.id;
+            e.updated_at = nowIso();
+            activeExperienceId = e.id;
+          }
+        }
+
+        activeJourneyId = journey.id;
+        selectedStepId = journey.steps[0]?.id || '';
+        saveModel(model);
+        closeWizard();
+        renderAll();
+      }
+
+      function openAddStepModal(defaultTime){
+        dom.addStepTime.value = defaultTime || 'instant';
+        dom.addStepChannel.value = 'web';
+        dom.addStepCustomDays.value = '';
+        dom.addStepCustomWrap.hidden = dom.addStepTime.value !== 'custom';
+        dom.addStepResourceMode.value = 'existing';
+        dom.addStepExistingResource.hidden = false;
+        dom.addStepNewResource.hidden = true;
+        dom.addStepNewTitle.value = '';
+        fillAddStepResourceSelectors();
+        dom.addStepOverlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeAddStepModal(){
+        dom.addStepOverlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      function renderAll(){
+        renderStateBlock();
+        renderBreadcrumb();
+        renderRailLists();
+        renderCanvas();
+        renderInspector();
+        renderPublishGating();
+      }
+
+      // Safe event binding: missing DOM nodes should not break the entire UI.
+      function on(el, eventName, handler, options){
+        if (!el || !el.addEventListener) return;
+        el.addEventListener(eventName, handler, options);
+      }
+
+      on(dom.btnMenu, 'click', () => {
+        if (!dom.menu || !dom.btnMenu) return;
+        const isOpen = dom.menu.getAttribute('aria-hidden') === 'false';
+        dom.menu.setAttribute('aria-hidden', isOpen ? 'true' : 'false');
+        dom.btnMenu.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      });
+      document.addEventListener('click', (ev) => {
+        const within = ev.target.closest && (ev.target.closest('#menu') || ev.target.closest('#btnMenu'));
+        if (!within) {
+          if (dom.menu) dom.menu.setAttribute('aria-hidden', 'true');
+          if (dom.btnMenu) dom.btnMenu.setAttribute('aria-expanded', 'false');
+        }
+
+        // Close any open step card menus.
+        const withinCardMenu = ev.target.closest && ev.target.closest('.cardMenuWrap');
+        if (!withinCardMenu) {
+          document.querySelectorAll('.cardMenu[aria-hidden="false"]').forEach((m) => m.setAttribute('aria-hidden', 'true'));
+          document.querySelectorAll('[data-kebab][aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+        }
+      });
+
+      on(dom.btnToggleDryRun, 'click', () => {
+        model.settings.dry_run = !model.settings.dry_run;
+        saveModel(model);
+        renderAll();
+      });
+
+      on(dom.btnDuplicateJourney, 'click', () => {
+        const journey = getJourney(activeJourneyId);
+        if (!journey) return;
+        const clone = JSON.parse(JSON.stringify(journey));
+        clone.id = uid();
+        clone.name = safe(journey.name || 'Journey') + ' (Copy)';
+        clone.status = 'draft';
+        clone.updated_at = nowIso();
+        (clone.steps || []).forEach((s) => {
+          s.id = uid();
+          s.status = 'draft';
+        });
+        model.journeys.push(clone);
+        activeJourneyId = clone.id;
+        selectedStepId = clone.steps?.[0]?.id || '';
+        pushHistory('duplicate-journey');
+        saveModel(model);
+        dom.inspectorStatus.textContent = 'Journey duplicated.';
+        renderAll();
+      });
+
+      on(dom.btnExport, 'click', () => downloadJson('h2s-journey-builder.json', model));
+
+      on(dom.fileImport, 'change', async (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        if (!f) return;
+        try {
+          const text = await f.text();
+          model = migrateModel(JSON.parse(text));
+          saveModel(model);
+          activeExperienceId = model.experiences[0]?.id || '';
+          activeJourneyId = model.journeys[0]?.id || '';
+          selectedStepId = model.journeys[0]?.steps?.[0]?.id || '';
+          dom.inspectorStatus.textContent = 'Imported.';
+          renderAll();
+        } catch {
+          dom.inspectorStatus.textContent = 'Import failed.';
+        }
+        ev.target.value = '';
+      });
+
+      on(dom.btnValidate, 'click', () => {
+        const errors = validateModel(model);
+        dom.inspectorStatus.textContent = errors.length ? ('Validation: ' + errors[0]) : 'Validation: OK';
+      });
+
+      // Theme toggle
+      function loadTheme() {
+        const savedTheme = localStorage.getItem('h2s_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        if (dom.themeIcon) dom.themeIcon.textContent = savedTheme === 'dark' ? 'Light' : 'Dark';
+      }
+      on(dom.btnThemeToggle, 'click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('h2s_theme', newTheme);
+        if (dom.themeIcon) dom.themeIcon.textContent = newTheme === 'dark' ? 'Light' : 'Dark';
+      });
+      loadTheme();
+
+      // Undo/Redo
+      on(dom.btnUndo, 'click', undo);
+      on(dom.btnRedo, 'click', redo);
+      
+      // Keyboard shortcuts for undo/redo
+      document.addEventListener('keydown', (ev) => {
+        if (ev.ctrlKey && !ev.shiftKey && ev.key === 'z') {
+          ev.preventDefault();
+          undo();
+        } else if ((ev.ctrlKey && ev.key === 'y') || (ev.ctrlKey && ev.shiftKey && ev.key === 'z')) {
+          ev.preventDefault();
+          redo();
+        }
+      });
+
+      on(dom.railTabExperiences, 'click', () => setRailTab('experiences'));
+      on(dom.railTabJourneys, 'click', () => setRailTab('journeys'));
+      on(dom.railSearch, 'input', () => renderRailLists());
+
+      on(dom.btnCustomerPreview, 'click', () => {
+        customerPreviewMode = !customerPreviewMode;
+        dom.btnCustomerPreview.textContent = customerPreviewMode ? 'Exit preview' : 'Customer preview';
+        renderCanvas();
+      });
+
+      on(dom.btnAddStep, 'click', () => openAddStepModal('instant'));
+      
+      // Configure Step Modal
+      on(dom.btnConfigureStep, 'click', openConfigStepModal);
+      on(dom.btnCloseConfigStep, 'click', closeConfigStepModal);
+      on(dom.btnCancelConfigStep, 'click', closeConfigStepModal);
+      on(dom.btnSaveConfigStep, 'click', saveConfigStepModal);
+      
+      // Sync modal dropdowns to hidden fields when changed
+      on(dom.modalStepChannel, 'change', updateStepConfigSummary);
+      on(dom.modalStepTime, 'change', updateStepConfigSummary);
+      on(dom.modalResFamily, 'change', () => {
+        populateModalVersions();
+        populateModalVariants();
+        updateStepConfigSummary();
+      });
+      on(dom.modalResVersion, 'change', () => {
+        populateModalVariants();
+        updateStepConfigSummary();
+      });
+      on(dom.modalResVariant, 'change', updateStepConfigSummary);
+      
+      // "View Resource" link in modal
+      on(dom.btnOpenResourceModal, 'click', (ev) => {
+        ev.preventDefault();
+        const familyId = dom.modalResFamily.value;
+        if (familyId) {
+          const family = model.resources.families.find(f => f.id === familyId);
+          if (family) alert(`Resource: ${family.title}\\nThis would open the resource editor.`);
+        }
+      });
+      
+      on(dom.btnPublishTop, 'click', requestPublish);
+      on(dom.btnPublishUpdate, 'click', requestPublish);
+
+      on(dom.btnClosePublish, 'click', closePublishModal);
+      on(dom.btnCancelPublish, 'click', closePublishModal);
+      on(dom.btnConfirmPublish, 'click', () => {
+        closePublishModal();
+        publishAll();
+      });
+
+      on(dom.btnSaveDraft, 'click', () => {
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (step) step.status = 'draft';
+        if (journey) journey.status = 'draft';
+        if (journey) journey.updated_at = nowIso();
+        saveModel(model);
+        showToast('Draft saved successfully');
+        renderAll();
+      });
+
+      on(dom.itContent, 'click', () => setInspectorTab('content'));
+      on(dom.itRules, 'click', () => setInspectorTab('rules'));
+      on(dom.itTesting, 'click', () => setInspectorTab('testing'));
+      on(dom.itAnalytics, 'click', () => setInspectorTab('analytics'));
+      on(dom.itSafety, 'click', () => setInspectorTab('safety'));
+
+      [dom.anPeriod7, dom.anPeriod30, dom.anPeriod90].forEach((btn) => {
+        on(btn, 'click', () => {
+          analyticsPeriod = parseInt(btn.getAttribute('data-period'), 10);
+          [dom.anPeriod7, dom.anPeriod30, dom.anPeriod90].forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderAnalytics();
+        });
+      });
+
+      const advancedSection = document.getElementById('advancedSection');
+      if (advancedSection) {
+        const header = advancedSection.querySelector('.collapsibleHeader');
+        if (header) {
+          header.addEventListener('click', () => {
+            const isOpen = advancedSection.getAttribute('data-open') === 'true';
+            advancedSection.setAttribute('data-open', isOpen ? 'false' : 'true');
+          });
+        }
+      }
+
+      on(dom.fResFamily, 'change', () => {
+        refreshInspectorResourceOptions();
+        syncInspectorToModel();
+      });
+      on(dom.fResVersion, 'change', () => {
+        refreshInspectorResourceOptions();
+        syncInspectorToModel();
+      });
+
+      on(dom.btnOpenResource, 'click', (e) => {
+        e.preventDefault();
+        const fam = getFamily(dom.fResFamily.value);
+        if (!fam) return;
+        alert('Resource browser coming soon.\n\nFamily: ' + safe(fam.title) + '\nID: ' + fam.id);
+      });
+
+      [dom.fStepTitle, dom.fStepBody, dom.fCtaLabel].forEach((n) => {
+        on(n, 'input', updateLivePreview);
+      });
+
+      [dom.fLinkMode, dom.fDirectUrl].forEach((n) => {
+        on(n, 'change', updateLinkPreview);
+        on(n, 'input', updateLinkPreview);
+      });
+
+      [
+        dom.fStepChannel, dom.fStepTime, dom.fResFamily, dom.fResVersion, dom.fResVariant, dom.fStepSummary, dom.fStepTitle, dom.fStepBody,
+        dom.fCtaLabel, dom.fLinkMode, dom.fDirectUrl,
+        dom.fRuleOptIn, dom.fRuleNotClickedHours, dom.fRuleReturnedDays, dom.fRuleWindowStart, dom.fRuleWindowEnd,
+        dom.fVariant, dom.fSafetyCooldownHours,
+      ].forEach((n) => {
+        on(n, 'input', syncInspectorToModel);
+        on(n, 'change', syncInspectorToModel);
+      });
+
+      on(dom.btnPromote, 'click', () => {
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return;
+        const fam = getFamily(step.resource_ref?.family_id);
+        const ver = fam?.versions?.[0];
+        const winnerId = dom.fVariant.value;
+        if (!ver || !winnerId) return;
+        (ver.variants || []).forEach((v) => { v.weight = (v.id === winnerId) ? 100 : 0; });
+        step.testing.active_variant_id = winnerId;
+        saveModel(model);
+        dom.inspectorStatus.textContent = 'Winner declared.';
+        renderAll();
+      });
+
+      on(dom.btnPause, 'click', () => {
+        const journey = getJourney(activeJourneyId);
+        const step = getStep(journey, selectedStepId);
+        if (!step) return;
+        const fam = getFamily(step.resource_ref?.family_id);
+        const ver = fam?.versions?.[0];
+        const id = dom.fVariant.value;
+        const v = getVariant(ver, id);
+        if (!v) return;
+        v.status = 'paused';
+        saveModel(model);
+        dom.inspectorStatus.textContent = 'Variant paused.';
+        renderAll();
+      });
+
+      on(dom.btnNewJourneyWizard, 'click', openWizard);
+      on(dom.btnCloseWizard, 'click', closeWizard);
+      on(dom.btnWizBack, 'click', () => { wizardStep = clamp(wizardStep - 1, 1, 3); renderWizard(); });
+      on(dom.btnWizNext, 'click', () => { if (wizardStep < 3) { wizardStep++; renderWizard(); } else { createJourneyFromWizard(); } });
+      on(dom.wizName, 'input', renderWizard);
+      if (dom.wizTemplates) Array.from(dom.wizTemplates.querySelectorAll('.templateCard')).forEach((card) => {
+        const set = () => { wizTemplate = card.getAttribute('data-template') || 'instant_full'; renderWizard(); };
+        on(card, 'click', set);
+        on(card, 'keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); set(); } });
+      });
+
+      on(dom.btnCloseAddStep, 'click', closeAddStepModal);
+      on(dom.addStepTime, 'change', () => {
+        dom.addStepCustomWrap.hidden = dom.addStepTime.value !== 'custom';
+      });
+      on(dom.addStepResourceMode, 'change', () => {
+        const isNew = dom.addStepResourceMode.value === 'new';
+        dom.addStepExistingResource.hidden = isNew;
+        dom.addStepNewResource.hidden = !isNew;
+      });
+      on(dom.addStepFamily, 'change', fillAddStepResourceSelectors);
+      on(dom.addStepVersion, 'change', fillAddStepResourceSelectors);
+      on(dom.btnConfirmAddStep, 'click', () => {
+        const journey = getJourney(activeJourneyId);
+        if (!journey) return;
+
+        let tg = dom.addStepTime.value;
+        if (tg === 'custom') {
+          const days = parseInt(dom.addStepCustomDays.value, 10);
+          if (!Number.isFinite(days) || days < 1) {
+            dom.inspectorStatus.textContent = 'Add step: enter a custom delay (days).';
+            return;
+          }
+          tg = 'd' + days;
+        }
+
+        let ref = null;
+        if (dom.addStepResourceMode.value === 'new') {
+          ref = createResourceFamily(dom.addStepNewTitle.value);
+        } else {
+          ref = {
+            family_id: dom.addStepFamily.value,
+            version_id: dom.addStepVersion.value,
+            variant_id: dom.addStepVariant.value,
+          };
+        }
+
+        closeAddStepModal();
+        addStep(journey, tg, dom.addStepChannel.value, ref);
+      });
+
+      setRailTab('experiences');
+      setInspectorTab('content');
+      renderAll();
+      
+      // Initialize history AFTER everything is set up
+      setTimeout(() => {
+        pushHistory('init');
+      }, 100);
+
+      setInterval(() => {
+        // Keep “Autosaved … ago” and “Last published … ago” fresh.
+        try { renderStateBlock(); } catch { /* no-op */ }
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>

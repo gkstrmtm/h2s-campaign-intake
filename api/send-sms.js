@@ -80,7 +80,7 @@ export default async function handler(req, res) {
     // Initialize Twilio client
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
-    const fromPhone = process.env.TWILIO_PHONE_NUMBER;
+    const fromPhone = process.env.TWILIO_PHONE_NUMBER || process.env.TWILIO_FROM_NUMBER;
     const useTwilio = process.env.USE_TWILIO?.toLowerCase() === 'true';
 
     // Send via Twilio if enabled and configured

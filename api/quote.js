@@ -3,6 +3,8 @@
 
 import { createClient } from '@supabase/supabase-js';
 import sgMail from '@sendgrid/mail';
+import { getBaseUrl, getClientIp } from './_lib/request.js';
+import { ingestCrmEvent } from './_lib/campaign-engine.js';
 
 if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
@@ -15,6 +17,26 @@ const SENDGRID_CONFIG = {
   replyTo: "contact@home2smart.com",
   quoteNotifications: "dispatch@home2smart.com"
 };
+
+function canonicalizeSource(input) {
+  const raw = String(input || '').trim();
+  const lower = raw.toLowerCase();
+  const allowed = new Set(['website', 'bundles', 'admin_portal', 'resource_ops', 'api']);
+  if (allowed.has(lower)) return lower;
+  if (lower.includes('bundles') || lower.includes('portal') || lower.includes('checkout')) return 'bundles';
+  if (lower.includes('admin')) return 'admin_portal';
+  if (lower.includes('resource')) return 'resource_ops';
+  if (lower.includes('api') || lower.includes('webhook')) return 'api';
+  return 'website';
+}
+
+function splitName(full) {
+  const s = String(full || '').trim();
+  if (!s) return { first_name: null, last_name: null };
+  const parts = s.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return { first_name: parts[0], last_name: null };
+  return { first_name: parts[0], last_name: parts.slice(1).join(' ') };
+}
 
 export default async function handler(req, res) {
   // CORS headers
@@ -85,6 +107,53 @@ export default async function handler(req, res) {
 
     console.log('[Quote API] Quote saved:', quote.quote_id);
 
+    // Fire operational CRM triggers. Must not block quote capture.
+    let crm_event = null;
+    try {
+      const ip = getClientIp(req);
+      const baseUrl = getBaseUrl(req);
+      const userAgent = req.headers['user-agent'] || null;
+
+      const intake_form = String(req.body?.intake_form || req.body?.form_key || req.body?.form || '').trim() || 'quote-request-v1';
+      const canonicalSource = canonicalizeSource(req.body?.source_system || req.body?.source_app || req.body?.source_frontend || source);
+
+      const nm = splitName(name);
+
+      crm_event = await ingestCrmEvent({
+        event_type: 'quote_created',
+        source: canonicalSource,
+        occurred_at: quote.created_at || new Date().toISOString(),
+        idempotency_key: quote.quote_id ? `quote:${quote.quote_id}` : null,
+        base_url: baseUrl,
+        ip,
+        userAgent,
+        contact: {
+          first_name: nm.first_name,
+          last_name: nm.last_name,
+          email,
+          phone,
+          sources: canonicalSource ? [canonicalSource] : null,
+          attributes: {
+            quote_id: quote.quote_id,
+            package_type: package_type || 'custom',
+            source_path: source || null
+          }
+        },
+        payload: {
+          intake_table: 'h2s_quote_requests',
+          intake_form,
+          intake_kind: 'quotes',
+          quote_id: quote.quote_id,
+          package_type: package_type || 'custom',
+          source_path: source || null
+        },
+        actor_type: 'system',
+        actor_id: 'api.quote'
+      });
+    } catch (e) {
+      crm_event = { ok: false, error: e?.message || 'CRM event error' };
+    }
+
     // === NOTIFY MANAGEMENT OF QUOTE REQUEST ===
     // This handles both SMS and Email notifications via the central notification service
     try {
@@ -148,7 +217,8 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       quote_id: quote.quote_id,
-      message: 'Quote request received. We\'ll contact you within 1 hour.'
+      message: 'Quote request received. We\'ll contact you within 1 hour.',
+      crm_event
     });
 
   } catch (error) {

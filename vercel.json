@@ -6,6 +6,13 @@
       "maxDuration": 10
     }
   },
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/guide", "destination": "/guide.html" },
+    { "source": "/crm", "destination": "/crm.html" },
+    { "source": "/assets/(.*)", "destination": "/assets/$1" },
+    { "source": "/resume", "destination": "/api/resume" }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",

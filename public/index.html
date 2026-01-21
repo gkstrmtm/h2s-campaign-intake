@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Home2Smart | Instant Home Setup Guide</title>
+  <meta name="description" content="Get a short, high-impact guide tailored to your goal. Instant access, clean opt-in, clear next steps." />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brandRow">
+        <picture>
+          <source srcset="./assets/logo.png" type="image/png" />
+          <img class="logo" src="./assets/logo.svg" alt="Home2Smart" width="160" height="30" loading="eager" decoding="async" />
+        </picture>
+      </div>
+      <div class="badge">Instant guide access</div>
+    </div>
+
+    <div class="grid">
+      <div class="card cardHero">
+        <div class="eyebrow">Free quick guide • Takes 60 seconds</div>
+        <div class="h1">Make your home work better:<span class="heroRotateLine"><span id="heroRotate" class="heroRotate">clean TV setup</span></span></div>
+        <p class="p">Get a short checklist picked for what you’re trying to improve: TV mounting/cables, security cameras, or a better experience for guests and family. Instant access now. Save your link for later.</p>
+
+        <div class="pillRow">
+          <span class="pill">Instant checklist</span>
+          <span class="pill">Clear next steps</span>
+          <span class="pill">Save your access link</span>
+        </div>
+
+        <div id="formWrap">
+          <form id="leadForm">
+            <div class="progress" aria-hidden="true">
+              <div id="progressBar" class="progressBar" style="width: 20%;"></div>
+            </div>
+            <div id="progressNote" class="progressNote">Quick check. This takes about 60 seconds.</div>
+
+            <!-- Honeypot -->
+            <input class="hidden" type="text" name="company" tabindex="-1" autocomplete="off" />
+
+            <div class="formRow cols2">
+              <div>
+                <label for="first_name">First name</label>
+                <input id="first_name" name="first_name" placeholder="Alex" autocomplete="given-name" autocapitalize="words" required />
+              </div>
+              <div>
+                <label for="intent">What are you working on?</label>
+                <select id="intent" name="intent" required>
+                  <option value="" disabled selected>Select one</option>
+                  <option value="tv">TV</option>
+                  <option value="wifi">Wi‑Fi</option>
+                  <option value="cameras">Cameras</option>
+                  <option value="doorbell">Doorbell</option>
+                  <option value="bundle_unsure">Not sure yet</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="formRow cols2">
+              <div>
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="(555) 123‑4567" required />
+                <div class="helper">We’ll only text if you opt in below.</div>
+              </div>
+              <div>
+                <label for="email">Email</label>
+                <input id="email" name="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required />
+                <div class="helper">We send the access link here too.</div>
+              </div>
+            </div>
+
+            <div class="formRow">
+              <div>
+                <label for="zip">ZIP (optional)</label>
+                <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" placeholder="12345" />
+              </div>
+            </div>
+
+            <div class="checkbox">
+              <input id="marketing_opt_in" name="marketing_opt_in" type="checkbox" />
+              <div>
+                <label for="marketing_opt_in" style="margin-bottom: 4px;">Opt in for SMS + email updates</label>
+                <div class="small">By checking this box, you agree to receive recurring marketing texts and emails from Home2Smart at the contact info provided. Msg & data rates may apply. Reply STOP to opt out.</div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button id="submitBtn" type="submit">Get instant access</button>
+              <div id="error" class="small" style="color: rgba(255,255,255,0.85);"></div>
+            </div>
+          </form>
+
+          <div class="hr"></div>
+          <div class="small">We keep it simple: deliver your guide instantly and give you a link you can reopen later.</div>
+        </div>
+
+        <div id="successWrap" class="hidden">
+          <div class="card success" style="padding: 14px;">
+            <div style="font-weight: 700; margin-bottom: 6px;">Saved. Access is ready.</div>
+            <div class="small">Open the guide now. If you opted in, we’ll also send your link via SMS + email.</div>
+            <div class="actions" style="margin-top: 10px;">
+              <a id="resumeLink" class="link" href="./guide">Open the guide</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; margin-bottom: 8px;">What you’ll get</div>
+        <ul class="list">
+          <li>A short checklist picked for your goal</li>
+          <li>The most common mistakes (and fixes)</li>
+          <li>Next step if you want a pro to handle it</li>
+        </ul>
+        <div class="hr"></div>
+        <div class="small">Already have the link? Use the one we sent, or reopen this page.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/app.js" defer></script>
+</body>
+</html>

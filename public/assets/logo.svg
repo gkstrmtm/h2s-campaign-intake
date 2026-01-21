@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 40" role="img" aria-label="Home2Smart">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22c96f"/>
+      <stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" fill-rule="evenodd">
+    <rect x="0" y="6" width="28" height="28" rx="8" fill="url(#g)" opacity="0.95"/>
+    <path d="M7 22.2l7-7 7 7" stroke="#061a10" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M10 22.2v6.2h11v-6.2" stroke="#061a10" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="40" y="27" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-size="18" font-weight="700" fill="rgba(255,255,255,0.92)">Home2Smart</text>
+  </g>
+</svg>
