@@ -1,16 +1,35 @@
 :root {
-  color-scheme: dark;
-  --bg: #0b1220;
-  --card: rgba(255,255,255,0.08);
-  --text: rgba(255,255,255,0.92);
-  --muted: rgba(255,255,255,0.72);
-  --border: rgba(255,255,255,0.12);
-  --accent: #22c96f;
-  --radius: 16px;
+  color-scheme: light;
+
+  /* Apple-ish, clean + minimal */
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #5b6472;
+  --border: #e5e7eb;
+  --accent: #0a84ff;
+  --accentText: #ffffff;
+  --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+
+  --radius: 18px;
   --radius-sm: 12px;
   --pad: 18px;
   --fieldPadY: 12px;
   --fieldPadX: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --card: rgba(255,255,255,0.06);
+    --text: rgba(255,255,255,0.92);
+    --muted: rgba(255,255,255,0.72);
+    --border: rgba(255,255,255,0.14);
+    --accent: #4aa3ff;
+    --accentText: #ffffff;
+    --shadow: 0 18px 38px rgba(0,0,0,0.30);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -18,15 +37,7 @@ html, body { height: 100%; }
 body {
   margin: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
-  background:
-    radial-gradient(1400px 950px at 20% 10%, rgba(34,201,111,0.14), transparent 60%),
-    radial-gradient(1100px 850px at 80% 20%, rgba(59,130,246,0.12), transparent 55%),
-    radial-gradient(1200px 950px at 50% 120%, rgba(34,201,111,0.08), transparent 62%),
-    linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.16) 55%, rgba(0,0,0,0.42) 100%),
-    var(--bg);
-  background-repeat: no-repeat;
-  /* Prevent mid-page “cutoff” on tall mobile screens */
-  background-size: cover, cover, cover, cover, auto;
+  background: var(--bg);
   color: var(--text);
 }
 
@@ -62,7 +73,7 @@ body {
   display: block;
   height: 32px;
   width: auto;
-  filter: drop-shadow(0 1px 10px rgba(0,0,0,0.22));
+  filter: drop-shadow(0 1px 10px rgba(0,0,0,0.12));
 }
 
 .brand {
@@ -75,7 +86,7 @@ body {
   background: var(--card);
   border-radius: var(--radius);
   padding: var(--pad);
-  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
 }
 
 .cardHero {
@@ -84,10 +95,8 @@ body {
 
 @media (max-width: 520px) {
   .card {
-    backdrop-filter: none;
-    background: rgba(255,255,255,0.12);
+    box-shadow: none;
   }
-  input, select { background: rgba(0,0,0,0.28); }
 }
 
 .grid {
@@ -149,11 +158,15 @@ body {
 .pillRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
 .pill {
   font-size: 12px;
-  color: rgba(255,255,255,0.86);
+  color: var(--text);
   border: 1px solid var(--border);
-  background: rgba(0,0,0,0.14);
+  background: rgba(15, 23, 42, 0.03);
   padding: 7px 10px;
   border-radius: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pill { background: rgba(0,0,0,0.16); }
 }
 
 .formRow {
@@ -172,11 +185,15 @@ input, select {
   padding: var(--fieldPadY) var(--fieldPadX);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: rgba(0,0,0,0.22);
+  background: rgba(255,255,255,0.92);
   color: var(--text);
   outline: none;
   font-size: 16px; /* avoid iOS zoom */
   line-height: 1.25;
+}
+
+@media (prefers-color-scheme: dark) {
+  input, select { background: rgba(0,0,0,0.22); }
 }
 
 /* Custom select (keeps native <select> for form submission, but avoids native open-menu styling) */
@@ -197,17 +214,17 @@ input, select {
   padding: var(--fieldPadY) var(--fieldPadX);
   padding-right: 40px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: rgba(0,0,0,0.22);
-  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--accent);
+  color: var(--accentText);
   outline: none;
   font-size: 16px;
   line-height: 1.25;
   cursor: pointer;
   background-image:
-    linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.72) 50%),
-    linear-gradient(135deg, rgba(255,255,255,0.72) 50%, transparent 50%),
-    linear-gradient(to right, rgba(255,255,255,0.12), rgba(255,255,255,0.12));
+    linear-gradient(45deg, transparent 50%, rgba(255,255,255,0.92) 50%),
+    linear-gradient(135deg, rgba(255,255,255,0.92) 50%, transparent 50%),
+    linear-gradient(to right, rgba(255,255,255,0.28), rgba(255,255,255,0.28));
   background-position:
     calc(100% - 18px) 52%,
     calc(100% - 12px) 52%,
@@ -219,13 +236,26 @@ input, select {
   background-repeat: no-repeat;
 }
 
+@media (prefers-color-scheme: dark) {
+  .selectButton {
+    border-color: color-mix(in srgb, var(--accent) 42%, rgba(255,255,255,0.14));
+    background: var(--accent);
+    color: var(--accentText);
+    background-image:
+      linear-gradient(45deg, transparent 50%, rgba(7,17,31,0.85) 50%),
+      linear-gradient(135deg, rgba(7,17,31,0.85) 50%, transparent 50%),
+      linear-gradient(to right, rgba(7,17,31,0.28), rgba(7,17,31,0.28));
+  }
+}
+
 .selectButton.isPlaceholder {
-  color: rgba(255,255,255,0.55);
+  opacity: 1;
+  color: rgba(255,255,255,0.96);
 }
 
 .selectButton:focus {
-  border-color: rgba(255,255,255,0.30);
-  box-shadow: 0 0 0 3px rgba(34,201,111,0.16);
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .selectMenu {
@@ -234,17 +264,22 @@ input, select {
   right: 0;
   top: calc(100% + 8px);
   z-index: 20;
-  border: 1px solid rgba(255,255,255,0.16);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: rgba(11,18,32,0.96);
+  background: rgba(255,255,255,0.86);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
   padding: 6px;
   max-height: 260px;
   overflow: auto;
 }
 
-@media (max-width: 520px) {
+@media (prefers-color-scheme: dark) {
   .selectMenu {
-    background: rgba(11,18,32,0.98);
+    background: rgba(11,18,32,0.88);
+    border-color: rgba(255,255,255,0.16);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.45);
   }
 }
 
@@ -254,10 +289,38 @@ input, select {
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: rgba(255,255,255,0.92);
+  color: #0f172a;
   padding: 10px 10px;
   cursor: pointer;
   font-size: 15px;
+}
+
+.selectOption:hover,
+.selectOption:focus {
+  outline: none;
+  background: rgba(10, 132, 255, 0.10);
+  border-color: rgba(10, 132, 255, 0.16);
+}
+
+.selectOption[aria-selected="true"] {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  .selectOption {
+    color: rgba(255,255,255,0.92);
+  }
+  .selectOption:hover,
+  .selectOption:focus {
+    background: rgba(74, 163, 255, 0.16);
+    border-color: rgba(74, 163, 255, 0.22);
+  }
+
+  .selectOption[aria-selected="true"] {
+    background: rgba(74, 163, 255, 0.22);
+    border-color: rgba(74, 163, 255, 0.28);
+  }
 }
 
 .selectOption:hover,
@@ -295,27 +358,27 @@ select {
 
 /* Helps ensure readable native option menus on supporting browsers (notably iOS) */
 select option {
-  color: var(--bg) !important;
+  color: #0f172a !important;
   background: rgba(255,255,255,0.98) !important;
 }
 
 select:invalid {
-  color: rgba(255,255,255,0.55);
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
 }
 
 select:hover {
-  border-color: rgba(255,255,255,0.20);
+  border-color: color-mix(in srgb, var(--text) 16%, var(--border));
 }
 
 select:active {
-  border-color: rgba(255,255,255,0.24);
+  border-color: color-mix(in srgb, var(--text) 22%, var(--border));
 }
 
 input:focus, select:focus {
-  border-color: rgba(255,255,255,0.30);
-  box-shadow: 0 0 0 3px rgba(34,201,111,0.16);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
 }
-input::placeholder { color: rgba(255,255,255,0.5); }
+input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
 
 .actions {
   display: flex;
@@ -331,7 +394,7 @@ button {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   background: var(--accent);
-  color: #062412;
+  color: var(--accentText);
   font-weight: 700;
   cursor: pointer;
   transition: transform 120ms ease, filter 120ms ease;
@@ -359,30 +422,34 @@ button[disabled] { opacity: 0.6; cursor: not-allowed; }
 
 .helper {
   font-size: 12px;
-  color: rgba(255,255,255,0.62);
+  color: var(--muted);
   margin-top: 6px;
 }
 
 .progress {
   height: 6px;
   border-radius: 999px;
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--border);
   overflow: hidden;
   margin-bottom: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .progress { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.10); }
 }
 
 .progressBar {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(34,201,111,0.95), rgba(96,165,250,0.85));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 90%, #22c96f), var(--accent));
   width: 20%;
   transition: width 220ms ease;
 }
 
 .progressNote {
   font-size: 12px;
-  color: rgba(255,255,255,0.66);
+  color: var(--muted);
   margin: 0 0 12px;
 }
 
@@ -405,7 +472,7 @@ button[disabled] { opacity: 0.6; cursor: not-allowed; }
 }
 
 .link {
-  color: rgba(255,255,255,0.92);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -413,8 +480,8 @@ button[disabled] { opacity: 0.6; cursor: not-allowed; }
 .hidden { display: none !important; }
 
 .success {
-  border: 1px solid rgba(34,201,111,0.35);
-  background: rgba(34,201,111,0.10);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
 }
 
 .list {

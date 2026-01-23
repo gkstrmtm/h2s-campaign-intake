@@ -60,6 +60,9 @@ Copy `.env.example` to `.env.local` (or pull from Vercel) and fill in values.
 If you want a no-dashboard workflow, you can also pull env vars from Vercel via CLI:
 - `npm run env:pull`
 
+Validate that your env vars are wired up (does not print secrets):
+- `npm run env:check`
+
 Note: avoid committing Supabase service role keys to GitHub. If a service key is ever exposed, rotate it in Supabase.
 
 ### Required env vars (Lead Intake)
@@ -159,6 +162,30 @@ Run [db/schema.crm.sql](db/schema.crm.sql) in the Supabase SQL editor to create:
 Notes:
 - `/api/*` endpoints are protected; the CRM UI has a “Set token” button.
 - For local dev, set `INTERNAL_API_KEY` and/or `RESOURCE_OPS_TOKEN` in `.env.local`.
+
+### Troubleshooting: `npm install` hangs / TLS issuer errors
+If `npm install` appears to hang or you see errors like `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`, it’s usually a TLS certificate trust issue (common on networks that intercept HTTPS).
+
+On macOS, using the system/OpenSSL CA bundle typically fixes it:
+
+```bash
+NODE_OPTIONS=--use-openssl-ca SSL_CERT_FILE=/etc/ssl/cert.pem npm install
+```
+
+If this persists on a corporate network, you may need to install your organization’s root CA and/or set `NODE_EXTRA_CA_CERTS` to a PEM file provided by IT.
+
+### Troubleshooting: an agent “buffers forever” on `exec zsh -l`
+`exec zsh -l` replaces the current process with an interactive login shell and does not exit, so automation/agents that wait for command completion will hang.
+
+Use a non-interactive login shell instead:
+
+```bash
+zsh -lc 'pwd && echo ok'
+```
+
+Or use the built-in wrapper scripts (recommended for agents):
+- `npm run agent:ci`
+- `npm run agent:install`
 
 ## Local dev (vercel dev)
 If you prefer Vercel’s runtime, you can try: `npm run vercel:dev`.

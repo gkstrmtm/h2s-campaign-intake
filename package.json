@@ -7,11 +7,16 @@
     "node": ">=18"
   },
   "scripts": {
+    "agent:ci": "zsh scripts/agent-shell.zsh npm ci --no-audit --no-fund --progress=false",
+    "agent:install": "zsh scripts/agent-shell.zsh npm install --no-audit --no-fund --progress=false",
     "dev": "node scripts/local-dev.mjs",
     "vercel:dev": "vercel dev",
     "deploy": "vercel --prod",
     "env:pull": "vercel env pull .env.local",
-    "env:ls": "vercel env ls"
+    "env:ls": "vercel env ls",
+    "env:check": "node scripts/env-check.mjs",
+    "env:sanitize": "node scripts/sanitize-env-local.mjs",
+    "supabase:probe": "node scripts/supabase-probe.mjs"
   },
   "dependencies": {
     "@sendgrid/mail": "^8.1.6",

@@ -4,7 +4,7 @@
 export const SMS_TEMPLATES = {
   // BOOKING FLOW
   payment_confirmed: {
-    message: "Hi {firstName}, thanks for your payment of ${amount}! Log in at home2smart.com/bundles to schedule your {service} installation. Reply STOP to opt out.",
+    message: "Hi {firstName}, thanks for your payment of ${amount}! Log in at shop.home2smart.com/bundles to schedule your {service} installation. Reply STOP to opt out.",
     requiresConsent: true
   },
   

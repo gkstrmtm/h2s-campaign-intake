@@ -77,10 +77,16 @@ function sendJson(res, statusCode, obj) {
 function normalizePathname(urlStr) {
   const u = new URL(urlStr, 'http://localhost');
   let p = u.pathname || '/';
+
+  // Support accessing static files via /public/* (common when people point a server at repo root)
+  // while still serving from the actual publicDir.
+  if (p.startsWith('/public/')) p = p.slice('/public'.length);
+
   // Basic rewrites to match vercel.json
   if (p === '/') p = '/index.html';
   if (p === '/guide') p = '/guide.html';
   if (p === '/crm') p = '/crm.html';
+  if (p === '/resume') p = '/api/resume';
   return { pathname: p, query: Object.fromEntries(u.searchParams.entries()) };
 }
 

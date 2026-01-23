@@ -17,7 +17,6 @@
           <img class="logo" src="./assets/logo.svg" alt="Home2Smart" width="160" height="30" loading="eager" decoding="async" />
         </picture>
       </div>
-      <div class="badge">Instant guide access</div>
     </div>
 
     <div class="grid">
@@ -49,14 +48,14 @@
               </div>
               <div>
                 <label for="intent">What are you working on?</label>
-                <select id="intent" name="intent" required>
-                  <option value="" disabled selected>Select one</option>
+                <select id="intent" name="intent" multiple>
                   <option value="tv">TV</option>
                   <option value="wifi">Wi‑Fi</option>
                   <option value="cameras">Cameras</option>
                   <option value="doorbell">Doorbell</option>
                   <option value="bundle_unsure">Not sure yet</option>
                 </select>
+                <div class="helper">Choose all that apply.</div>
               </div>
             </div>
 
@@ -101,7 +100,7 @@
         <div id="successWrap" class="hidden">
           <div class="card success" style="padding: 14px;">
             <div style="font-weight: 700; margin-bottom: 6px;">Saved. Access is ready.</div>
-            <div class="small">Open the guide now. If you opted in, we’ll also send your link via SMS + email.</div>
+            <div class="small">Open the guide now. We’ll also send your access link by email (and by text if you opted in).</div>
             <div class="actions" style="margin-top: 10px;">
               <a id="resumeLink" class="link" href="./guide">Open the guide</a>
             </div>

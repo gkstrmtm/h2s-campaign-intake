@@ -138,6 +138,8 @@ function enhanceSelect(selectEl) {
   if (!selectEl) return null;
   if (selectEl.dataset.enhanced === '1') return null;
 
+  const isMultiple = !!selectEl.multiple;
+
   const parent = selectEl.parentElement;
   if (!parent) return null;
 
@@ -166,20 +168,25 @@ function enhanceSelect(selectEl) {
   button.setAttribute('aria-controls', menuId);
 
   function getDisplayText() {
-    const opt = selectEl.selectedOptions && selectEl.selectedOptions[0];
-    if (!opt || !opt.value) return opt?.textContent || 'Select one';
-    return opt.textContent || 'Select one';
+    const selected = Array.from(selectEl.selectedOptions || []).filter(o => !!o.value);
+    if (!selected.length) return isMultiple ? 'Select one or more' : 'Select one';
+    if (!isMultiple) return selected[0].textContent || 'Select one';
+    const labels = selected.map(o => (o.textContent || o.value).trim()).filter(Boolean);
+    return labels.length ? labels.join(', ') : 'Select one or more';
   }
 
   function syncFromSelect() {
-    const hasValue = !!String(selectEl.value || '').trim();
+    const selectedValues = new Set(
+      Array.from(selectEl.selectedOptions || []).map(o => String(o.value || '')).filter(Boolean)
+    );
+    const hasValue = selectedValues.size > 0;
     button.textContent = getDisplayText();
     button.classList.toggle('isPlaceholder', !hasValue);
 
     const options = menu.querySelectorAll('[role="option"]');
     options.forEach((el) => {
       const v = el.getAttribute('data-value') || '';
-      el.setAttribute('aria-selected', v === String(selectEl.value || ''));
+      el.setAttribute('aria-selected', selectedValues.has(v) ? 'true' : 'false');
     });
   }
 
@@ -219,10 +226,18 @@ function enhanceSelect(selectEl) {
     item.textContent = opt.textContent || opt.value;
 
     item.addEventListener('click', () => {
-      selectEl.value = opt.value;
-      selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-      syncFromSelect();
-      closeMenu({ focusButton: true });
+      if (isMultiple) {
+        // Toggle selection without closing the menu.
+        opt.selected = !opt.selected;
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        syncFromSelect();
+        item.focus();
+      } else {
+        selectEl.value = opt.value;
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        syncFromSelect();
+        closeMenu({ focusButton: true });
+      }
     });
 
     item.addEventListener('keydown', (e) => {
@@ -331,7 +346,17 @@ async function init() {
 
   // If opened via file:// (VS Code preview), styling works but API calls won't.
   if (window.location.protocol === 'file:') {
-    err.textContent = 'Preview mode: forms require a local server to submit.';
+    err.textContent = 'Preview mode: this form needs a server running (API calls require http://).';
+  } else {
+    // Preflight API so a missing local server shows up immediately.
+    try {
+      const r = await fetch('/api/health', { method: 'GET' });
+      if (!r.ok) {
+        err.textContent = `API not reachable from ${window.location.origin} (HTTP ${r.status}). Use the app dev server URL (usually http://127.0.0.1:3002/).`;
+      }
+    } catch {
+      err.textContent = `API not reachable from ${window.location.origin}. Use the app dev server URL (usually http://127.0.0.1:3002/).`;
+    }
   }
 
   if (phoneInput) {
@@ -342,7 +367,7 @@ async function init() {
 
   function updateProgress() {
     const firstOk = isNonEmpty(firstNameInput?.value);
-    const intentOk = isNonEmpty(intentSelect?.value);
+    const intentOk = (Array.from(intentSelect?.selectedOptions || []).filter(o => !!String(o.value || '').trim()).length > 0);
     const phoneOk = !!normalizePhoneUS(phoneInput?.value);
     const emailOk = isValidEmail(emailInput?.value);
 
@@ -401,12 +426,20 @@ async function init() {
     }
 
     const fd = new FormData(form);
+    const intents = fd.getAll('intent').map(v => String(v || '').trim()).filter(Boolean);
+    if (!intents.length) {
+      err.textContent = 'Select what you’re working on.';
+      return;
+    }
+
     const payload = {
       first_name: String(fd.get('first_name') || '').trim(),
       email: String(fd.get('email') || '').trim(),
       phone: normalizePhoneUS(fd.get('phone')),
       zip: String(fd.get('zip') || '').trim() || null,
-      intent: String(fd.get('intent') || '').trim(),
+      // Back-compat: keep a single primary intent for the backend.
+      intent: intents[0],
+      intents,
       marketing_opt_in: fd.get('marketing_opt_in') === 'on',
 
       // Operational trigger context (canonical)
@@ -417,7 +450,8 @@ async function init() {
       client_id: clientId,
       ...readJson(utmKey),
       funnel_state_json: {
-        redirect_url: '/guide'
+        redirect_url: '/guide',
+        intents
       }
     };
 
@@ -436,9 +470,25 @@ async function init() {
         body: JSON.stringify(payload)
       });
 
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) {
-        err.textContent = j.error || 'Something went wrong. Please try again.';
+      let j = null;
+      let rawText = '';
+      try {
+        j = await r.json();
+      } catch {
+        try { rawText = await r.text(); } catch {}
+      }
+
+      if (!r.ok || !j?.ok) {
+        const serverMsg = j?.error ? String(j.error) : '';
+        // Avoid dumping full HTML into the UI; keep it short and useful.
+        const is404 = r.status === 404;
+        const fallback = is404
+          ? 'API endpoint not found (HTTP 404). If you’re running locally, start `npm run dev` (or `vercel dev`) and refresh.'
+          : `Request failed (HTTP ${r.status}). Please try again.`;
+        err.textContent = serverMsg || fallback;
+        if (!serverMsg && rawText) {
+          console.warn('[leadForm] Non-JSON error response:', rawText.slice(0, 500));
+        }
         return;
       }
 
@@ -454,7 +504,15 @@ async function init() {
 
       show(formWrap, false);
       show(successWrap, true);
-      resumeLink.href = j.resume_url || `/resume?token=${encodeURIComponent(j.resume_token)}`;
+      let resumeHref = j.resume_url || `/resume?token=${encodeURIComponent(j.resume_token)}`;
+      // Local dev safety: our server is plain HTTP, so an https://localhost link will fail.
+      if (
+        typeof resumeHref === 'string' &&
+        (resumeHref.startsWith('https://127.0.0.1:') || resumeHref.startsWith('https://localhost:'))
+      ) {
+        resumeHref = resumeHref.replace(/^https:\/\//, 'http://');
+      }
+      resumeLink.href = resumeHref;
     } catch (e2) {
       err.textContent = 'Network error. Please try again.';
     } finally {

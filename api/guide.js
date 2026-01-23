@@ -2,6 +2,67 @@ import crypto from 'crypto';
 import { applyCors } from './_lib/cors.js';
 import { getSupabaseServiceClient } from './_lib/supabase.js';
 
+const ALLOWED_INTENTS = new Set(['tv', 'wifi', 'cameras', 'doorbell', 'bundle_unsure']);
+
+function normalizeIntentKey(v) {
+  const k = String(v || '').trim().toLowerCase();
+  return ALLOWED_INTENTS.has(k) ? k : null;
+}
+
+function safeParseJson(text) {
+  if (!text) return null;
+  try {
+    const obj = typeof text === 'string' ? JSON.parse(text) : text;
+    return obj && typeof obj === 'object' ? obj : null;
+  } catch {
+    return null;
+  }
+}
+
+function dedupeItems(items, max = 10) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of items || []) {
+    const t = String(raw || '').trim();
+    if (!t) continue;
+    const key = t.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+function blendFallbackGuides(intents) {
+  const list = (Array.isArray(intents) ? intents : []).map(normalizeIntentKey).filter(Boolean);
+  const unique = Array.from(new Set(list));
+  const chosen = unique.length ? unique : ['bundle_unsure'];
+
+  const chunks = [];
+  for (const i of chosen) {
+    const g = fallbackGuide(i);
+    const items = Array.isArray(g?.items) ? g.items : [];
+    // Take top 3 per category to keep it short.
+    chunks.push(...items.slice(0, 3));
+  }
+
+  const pretty = chosen.map((k) => {
+    if (k === 'bundle_unsure') return 'bundle match';
+    if (k === 'wifi') return 'Wi‑Fi';
+    if (k === 'tv') return 'TV';
+    if (k === 'cameras') return 'cameras';
+    if (k === 'doorbell') return 'doorbell';
+    return k;
+  });
+
+  const title = pretty.length > 1
+    ? `Quick wins: ${pretty.join(' + ')}`
+    : fallbackGuide(chosen[0]).title;
+
+  return { title, items: dedupeItems(chunks, 10) };
+}
+
 function stableHashNumber(input) {
   try {
     const h = crypto.createHash('sha256').update(String(input)).digest();
@@ -91,7 +152,7 @@ export default async function handler(req, res) {
   try {
     const { data: lead, error: leadErr } = await supabase
       .from('leads')
-      .select('lead_id, first_name, intent, resume_token')
+      .select('lead_id, first_name, intent, resume_token, funnel_state_json')
       .eq('resume_token', token)
       .single();
 
@@ -99,7 +160,16 @@ export default async function handler(req, res) {
       return res.status(404).json({ ok: false, error: 'Not found' });
     }
 
-    const intent = String(lead.intent || '').toLowerCase() || 'bundle_unsure';
+    const primaryIntent = normalizeIntentKey(lead.intent) || 'bundle_unsure';
+
+    const funnel = safeParseJson(lead.funnel_state_json);
+    const funnelIntents = Array.isArray(funnel?.intents) ? funnel.intents : [];
+    const intents = dedupeItems(
+      [primaryIntent, ...funnelIntents.map(normalizeIntentKey).filter(Boolean)],
+      8
+    );
+
+    const intent = primaryIntent;
 
     // Attempt dynamic selection from DB-backed resource pool.
     // If schema isn’t installed yet, fall back to hardcoded guides.
@@ -115,7 +185,7 @@ export default async function handler(req, res) {
       const { data: resources, error: resErr } = await supabase
         .from('resources')
         .select('resource_id, title, content_json, pillar, priority, status')
-        .in('pillar', [intent, 'all'])
+        .in('pillar', Array.from(new Set([intent, ...(intents || []), 'all'])))
         .eq('status', 'active')
         .limit(100);
 
@@ -134,7 +204,7 @@ export default async function handler(req, res) {
 
       if (pool.length) {
         const dayKey = getDayKeyUtc();
-        const seed = `${lead.lead_id}|${intent}|${dayKey}`;
+        const seed = `${lead.lead_id}|${(intents || []).join(',')}|${dayKey}`;
 
         // Sort by priority desc, then a stable per-day hash.
         pool.sort((a, b) => {
@@ -172,15 +242,17 @@ export default async function handler(req, res) {
       const items = Array.isArray(selected.content_json.items) ? selected.content_json.items : [];
       return res.status(200).json({
         ok: true,
-        lead: { first_name: lead.first_name || null, intent },
-        guide: { title, items }
+        lead: { first_name: lead.first_name || null, intent, intents },
+        guide: { title, items: dedupeItems(items, 12) }
       });
     }
 
-    const fb = fallbackGuide(intent);
+    const fb = (intents && intents.length > 1)
+      ? blendFallbackGuides(intents)
+      : fallbackGuide(intent);
     return res.status(200).json({
       ok: true,
-      lead: { first_name: lead.first_name || null, intent },
+      lead: { first_name: lead.first_name || null, intent, intents },
       guide: fb
     });
   } catch (e) {

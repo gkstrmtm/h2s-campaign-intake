@@ -1,6 +1,8 @@
 -- Ecosystem/legacy tables referenced by existing Vercel API endpoints.
 -- Safe to run multiple times (uses IF NOT EXISTS and ADD COLUMN IF NOT EXISTS).
 
+create extension if not exists pgcrypto;
+
 -- Leads intake
 create table if not exists public.leads (
   lead_id uuid primary key default gen_random_uuid(),
@@ -50,6 +52,12 @@ alter table if exists public.leads add column if not exists intent text;
 
 create unique index if not exists leads_resume_token_uidx on public.leads (resume_token) where resume_token is not null;
 create unique index if not exists leads_idempotency_key_uidx on public.leads (idempotency_key) where idempotency_key is not null;
+
+-- PostgREST / supabase-js upsert uses `on_conflict=<columns>` inference.
+-- In practice, partial unique indexes are not always inferred as conflict targets.
+-- These non-partial unique indexes allow multiple NULLs and are safe.
+create unique index if not exists leads_resume_token_uq on public.leads (resume_token);
+create unique index if not exists leads_idempotency_key_uq on public.leads (idempotency_key);
 create index if not exists leads_created_at_idx on public.leads (created_at desc);
 create index if not exists leads_phone_idx on public.leads (phone);
 create index if not exists leads_email_idx on public.leads (email);

@@ -39,6 +39,30 @@ function normalizeUtm(value) {
   return v ? v.slice(0, 200) : null;
 }
 
+function normalizeIntents(intentsRaw, primaryIntent) {
+  const out = [];
+  const seen = new Set();
+
+  const arr = Array.isArray(intentsRaw) ? intentsRaw : (intentsRaw ? [intentsRaw] : []);
+  for (const item of arr) {
+    const norm = normalizeIntent(item);
+    if (!norm || seen.has(norm)) continue;
+    seen.add(norm);
+    out.push(norm);
+  }
+
+  const primary = normalizeIntent(primaryIntent);
+  if (primary && !seen.has(primary)) out.unshift(primary);
+
+  return out;
+}
+
+function mergeFunnelState(existing, extras) {
+  const base = (existing && typeof existing === 'object' && !Array.isArray(existing)) ? existing : {};
+  const add = (extras && typeof extras === 'object' && !Array.isArray(extras)) ? extras : {};
+  return { ...base, ...add };
+}
+
 export default async function handler(req, res) {
   applyCors(req, res, { methods: 'GET,POST,OPTIONS' });
 
@@ -129,7 +153,13 @@ export default async function handler(req, res) {
     const landing_path = normalizeUtm(body.landing_path);
     const referrer = normalizeUtm(body.referrer);
 
-    const funnel_state_json = safeJson(body.funnel_state_json, 20000);
+    const intents = normalizeIntents(body.intents, intent);
+
+    // Store funnel state as JSON string (DB column is text). Merge in normalized intents.
+    const funnelStateObj = mergeFunnelState(body.funnel_state_json, {
+      intents: intents.length ? intents : undefined
+    });
+    const funnel_state_json = safeJson(funnelStateObj, 20000);
 
     const client_id = String(body.client_id || '').trim() || null;
     const today = getTodayUtc();
@@ -188,7 +218,13 @@ export default async function handler(req, res) {
 
     if (upsertError) {
       console.error('[Leads] Upsert error:', upsertError);
-      throw new Error(upsertError.message || 'Failed to persist lead');
+      const msg = String(upsertError.message || 'Failed to persist lead');
+      if (msg.toLowerCase().includes('no unique') && msg.toLowerCase().includes('on conflict')) {
+        throw new Error(
+          'Supabase schema missing required unique index for idempotency. Run db/schema.ecosystem-required.sql in Supabase SQL editor (needs leads_idempotency_key_uidx on leads.idempotency_key).'
+        );
+      }
+      throw new Error(msg);
     }
 
     const baseUrl = getBaseUrl(req);
@@ -234,6 +270,7 @@ export default async function handler(req, res) {
           lead_id,
           resume_token: saved.resume_token,
           intent,
+          intents: intents.length ? intents : null,
           zip,
           landing_path,
           referrer,
@@ -253,28 +290,33 @@ export default async function handler(req, res) {
     // Notifications are non-blocking from a product POV; failures should not block capture.
     const notifications = { sms: null, email: null };
 
+    // SMS: only send if user explicitly opted in.
     if (marketing_opt_in) {
       try {
         notifications.sms = await sendLeadSms({
           to: phone,
-          message: `Saved your spot. Get your guide here: ${resumeUrl} Reply STOP to opt out.`
+          message: `Home2Smart: Thanks ${first_name} — we got your request. Your guide: ${resumeUrl} Reply STOP to opt out.`
         });
       } catch (e) {
         notifications.sms = { ok: false, error: e.message };
       }
-
-      try {
-        notifications.email = await sendLeadEmail({
-          to: email,
-          subject: 'Your Home2Smart guide link',
-          text: `Saved your spot. Open your guide here: ${resumeUrl}`
-        });
-      } catch (e) {
-        notifications.email = { ok: false, error: e.message };
-      }
     } else {
       notifications.sms = { ok: false, skipped: true, reason: 'marketing_opt_in=false' };
-      notifications.email = { ok: false, skipped: true, reason: 'marketing_opt_in=false' };
+    }
+
+    // Email: always attempt to send a simple confirmation (transactional), if SendGrid is configured.
+    try {
+      const optOutLine = marketing_opt_in
+        ? 'Opt-out: reply STOP to stop texts and reply UNSUBSCRIBE to stop emails.'
+        : 'Opt-out: reply UNSUBSCRIBE to stop emails.';
+
+      notifications.email = await sendLeadEmail({
+        to: email,
+        subject: 'We got your request — your Home2Smart link',
+        text: `Hi ${first_name},\n\nThanks — we got your information. Here’s your access link:\n${resumeUrl}\n\nIf you’re working on something specific, we’ll reach out with details.\n\n${optOutLine}\n\n— Home2Smart`
+      });
+    } catch (e) {
+      notifications.email = { ok: false, error: e.message };
     }
 
     return res.status(200).json({
