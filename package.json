@@ -16,6 +16,7 @@
     "deploy": "zsh scripts/agent-shell.zsh npx vercel --prod --yes",
     "env:pull": "zsh scripts/agent-shell.zsh npx vercel env pull .env.local",
     "env:ls": "zsh scripts/agent-shell.zsh npx vercel env ls",
+    "env:sync": "zsh scripts/agent-shell.zsh node scripts/sync-vercel-env.mjs",
     "env:check": "node scripts/env-check.mjs",
     "env:sanitize": "node scripts/sanitize-env-local.mjs",
     "supabase:probe": "node scripts/supabase-probe.mjs"
