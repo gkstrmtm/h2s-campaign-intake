@@ -24,9 +24,13 @@ do
   fi
 done
 
-# Fix common npm TLS issues on macOS/corporate networks by using system/OpenSSL CAs.
-# (Prefer this over disabling strict SSL.)
-export NODE_OPTIONS="${NODE_OPTIONS:-} --use-openssl-ca"
+# Fix common npm/Vercel TLS issues on macOS/corporate networks.
+# Prefer Node's bundled CA store by default; allow callers to override.
+if [[ -z "${NODE_OPTIONS:-}" ]]; then
+  export NODE_OPTIONS="--use-bundled-ca"
+else
+  export NODE_OPTIONS="${NODE_OPTIONS}"
+fi
 export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/ssl/cert.pem}"
 
 exec "$@"
