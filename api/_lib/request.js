@@ -12,6 +12,12 @@ export function getClientIp(req) {
 }
 
 export function getBaseUrl(req) {
+  // Canonical public base URL override (can include a path like /guide).
+  // This is important when the app is reverse-proxied under a subpath on another domain.
+  if (process.env.PUBLIC_BASE_URL && String(process.env.PUBLIC_BASE_URL).trim()) {
+    return String(process.env.PUBLIC_BASE_URL).trim().replace(/\/+$/, '');
+  }
+
   const host = req.headers['x-forwarded-host'] || req.headers.host;
 
   let proto = req.headers['x-forwarded-proto'] || null;
@@ -28,5 +34,5 @@ export function getBaseUrl(req) {
 
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
 
-  return process.env.PUBLIC_BASE_URL || 'http://localhost:3000';
+  return 'http://localhost:3000';
 }
