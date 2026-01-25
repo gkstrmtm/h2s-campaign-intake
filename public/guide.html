@@ -16,7 +16,7 @@
           <img class="logo" src="./assets/logo.svg" alt="Home2Smart" width="160" height="30" loading="eager" decoding="async" />
         </picture>
       </div>
-      <a class="link" href="/">Back</a>
+      <a id="backLink" class="link" href="/">Back</a>
     </div>
 
     <div class="card cardHero">
@@ -48,6 +48,15 @@
 
   <script>
     (async function(){
+      const basePath = (function(){
+        const p = String(window.location.pathname || '/');
+        if (p === '/guide' || p.startsWith('/guide/')) return '/guide';
+        return '';
+      })();
+
+      const backLink = document.getElementById('backLink');
+      if (backLink) backLink.setAttribute('href', (basePath || '/') );
+
       const subtitle = document.getElementById('subtitle');
       const content = document.getElementById('content');
       const missing = document.getElementById('missing');
@@ -66,7 +75,7 @@
       }
 
       try {
-        const r = await fetch(`/api/guide?token=${encodeURIComponent(token)}`);
+        const r = await fetch(`${basePath}/api/guide?token=${encodeURIComponent(token)}`);
         const j = await r.json();
         if (!r.ok || !j.ok) throw new Error('Not found');
 

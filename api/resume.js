@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     }
 
     const state = parseState(data.funnel_state_json);
-    const defaultTarget = '/guide';
+    const defaultTarget = '/view';
     const redirectUrl =
       (state && (state.redirect_url || state.next_url || state.return_to)) ||
       defaultTarget;

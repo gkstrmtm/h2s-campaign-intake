@@ -50,8 +50,23 @@ function writeJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
+function getBasePath() {
+  // Support being hosted at the domain root OR under a subpath like /guide.
+  // If the marketing site proxies this app under /guide, we need API calls to hit /guide/api/*.
+  const p = String(window.location.pathname || '/');
+  if (p === '/guide' || p.startsWith('/guide/')) return '/guide';
+  return '';
+}
+
+function withBase(path) {
+  const base = getBasePath();
+  if (!base) return path;
+  if (!path.startsWith('/')) return base + '/' + path;
+  return base + path;
+}
+
 async function reconcileLead(token) {
-  const r = await fetch(`/api/leads?token=${encodeURIComponent(token)}`, { method: 'GET' });
+  const r = await fetch(withBase(`/api/leads?token=${encodeURIComponent(token)}`), { method: 'GET' });
   if (!r.ok) return null;
   const j = await r.json();
   return j?.lead || null;
@@ -303,6 +318,9 @@ function enhanceSelect(selectEl) {
 async function init() {
   initHeroRotator();
 
+  const basePath = getBasePath();
+  const guideViewPath = withBase('/view');
+
   const existing = readJson('h2s_lead');
   const savedToken = existing?.resume_token || null;
 
@@ -322,7 +340,7 @@ async function init() {
       if (lead) {
         show(formWrap, false);
         show(successWrap, true);
-        resumeLink.href = `/resume?token=${encodeURIComponent(savedToken)}`;
+        resumeLink.href = withBase(`/resume?token=${encodeURIComponent(savedToken)}`);
         return;
       }
     } catch {}
@@ -350,7 +368,7 @@ async function init() {
   } else {
     // Preflight API so a missing local server shows up immediately.
     try {
-      const r = await fetch('/api/health', { method: 'GET' });
+      const r = await fetch(withBase('/api/health'), { method: 'GET' });
       if (!r.ok) {
         err.textContent = `API not reachable from ${window.location.origin} (HTTP ${r.status}). Use the app dev server URL (usually http://127.0.0.1:3002/).`;
       }
@@ -450,7 +468,8 @@ async function init() {
       client_id: clientId,
       ...readJson(utmKey),
       funnel_state_json: {
-        redirect_url: '/guide',
+        // When proxied under /guide on shop.home2smart.com, the canonical view becomes /guide/view.
+        redirect_url: guideViewPath,
         intents
       }
     };
@@ -504,7 +523,7 @@ async function init() {
 
       show(formWrap, false);
       show(successWrap, true);
-      let resumeHref = j.resume_url || `/resume?token=${encodeURIComponent(j.resume_token)}`;
+      let resumeHref = j.resume_url || withBase(`/resume?token=${encodeURIComponent(j.resume_token)}`);
       // Local dev safety: our server is plain HTTP, so an https://localhost link will fail.
       if (
         typeof resumeHref === 'string' &&
