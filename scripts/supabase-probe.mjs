@@ -14,6 +14,12 @@ function parseDotEnv(text) {
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
       val = val.slice(1, -1);
     }
+    val = val
+      .replace(/[\r\n]+/g, '')
+      .replace(/\\r\\n/g, '')
+      .replace(/\\r/g, '')
+      .replace(/\\n/g, '')
+      .trim();
     out[key] = val;
   }
   return out;

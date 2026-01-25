@@ -23,6 +23,52 @@ const RATE_LIMIT = {
 
 const CONSENT_VERSION = 'lead-intake-v1';
 
+function slugifyTagKey(name) {
+  const raw = String(name || '').trim().toLowerCase();
+  const slug = raw
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '')
+    .slice(0, 64);
+  return slug || 'tag';
+}
+
+async function ensureTagByUniqueKey(supabase, { unique_key, name }) {
+  const key = String(unique_key || '').trim();
+  const nm = String(name || '').trim();
+  if (!key || !nm) return null;
+
+  // Try create; if it exists, fetch it.
+  const { data: created, error: insErr } = await supabase
+    .from('crm_tags')
+    .insert({ created_at: nowIso(), name: nm, unique_key: key })
+    .select('tag_id, created_at, name, unique_key')
+    .single();
+
+  if (!insErr && created) return created;
+
+  const msg = String(insErr?.message || '').toLowerCase();
+  if (msg.includes('duplicate') || msg.includes('unique')) {
+    const { data: existing } = await supabase
+      .from('crm_tags')
+      .select('tag_id, created_at, name, unique_key')
+      .eq('unique_key', key)
+      .maybeSingle();
+    return existing || null;
+  }
+
+  return null;
+}
+
+async function addContactTag(supabase, { contact_id, tag_id }) {
+  const cid = String(contact_id || '').trim();
+  const tid = String(tag_id || '').trim();
+  if (!cid || !tid) return;
+  await supabase
+    .from('crm_contact_tags')
+    .upsert({ contact_id: cid, tag_id: tid, created_at: nowIso() }, { onConflict: 'contact_id,tag_id', ignoreDuplicates: true });
+}
+
 function safeJson(input, maxLen = 5000) {
   if (input == null) return null;
   try {
@@ -287,6 +333,50 @@ export default async function handler(req, res) {
       crm_event = { ok: false, error: e?.message || 'CRM event error' };
     }
 
+    // Auto-tag: best-effort tag contacts by services/intents selected on the intake form.
+    // This is non-blocking and should never prevent lead capture.
+    let auto_tags = null;
+    try {
+      const wanted = Array.from(new Set((intents || []).map((x) => String(x || '').trim()).filter(Boolean))).slice(0, 24);
+      if (wanted.length) {
+        let contactRow = null;
+        const { data: byEmail } = await supabase
+          .from('crm_contacts')
+          .select('contact_id')
+          .eq('email', email)
+          .maybeSingle();
+        contactRow = byEmail || null;
+
+        if (!contactRow && phone) {
+          const { data: byPhone } = await supabase
+            .from('crm_contacts')
+            .select('contact_id')
+            .eq('phone_e164', phone)
+            .maybeSingle();
+          contactRow = byPhone || null;
+        }
+
+        if (contactRow?.contact_id) {
+          const added = [];
+          for (const intentName of wanted) {
+            const key = 'service-' + slugifyTagKey(intentName);
+            const tag = await ensureTagByUniqueKey(supabase, {
+              unique_key: key,
+              name: `Service: ${intentName}`
+            });
+            if (!tag?.tag_id) continue;
+            await addContactTag(supabase, { contact_id: contactRow.contact_id, tag_id: tag.tag_id });
+            added.push({ tag_id: tag.tag_id, unique_key: tag.unique_key, name: tag.name });
+          }
+          auto_tags = { ok: true, contact_id: String(contactRow.contact_id), tags: added };
+        } else {
+          auto_tags = { ok: false, error: 'Contact not found for tagging' };
+        }
+      }
+    } catch (e) {
+      auto_tags = { ok: false, error: e?.message || 'auto_tag_failed' };
+    }
+
     // Notifications are non-blocking from a product POV; failures should not block capture.
     const notifications = { sms: null, email: null };
 
@@ -325,7 +415,8 @@ export default async function handler(req, res) {
       resume_token: saved.resume_token,
       resume_url: resumeUrl,
       notifications,
-      crm_event
+      crm_event,
+      auto_tags
     });
   } catch (error) {
     console.error('[Leads] Error:', error);

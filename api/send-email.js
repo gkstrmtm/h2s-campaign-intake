@@ -109,7 +109,16 @@ export default async function handler(req, res) {
     // Send email if enabled
     if (emailEnabled) {
       if (!process.env.SENDGRID_API_KEY) {
-        return res.status(500).json({ error: 'SENDGRID_API_KEY is not set' });
+        return res.status(500).json({
+          ok: false,
+          error: 'SendGrid is not configured (missing SENDGRID_API_KEY)',
+          missing_env: ['SENDGRID_API_KEY'],
+          optional_env: ['SENDGRID_FROM_EMAIL', 'SENDGRID_ENABLED'],
+          how_to_fix: [
+            'Create a SendGrid API key in SendGrid: Settings → API Keys (Mail Send permission).',
+            'Add it to your environment as SENDGRID_API_KEY (local: .env.local; prod: Vercel env vars).'
+          ]
+        });
       }
 
       const msg = {

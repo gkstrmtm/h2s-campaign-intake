@@ -32,7 +32,9 @@ function sanitizeValue(rawValue) {
 async function main() {
   const filePath = '.env.local';
   const raw = await fs.readFile(filePath, 'utf8');
-  const lines = raw.split(/\r?\n/);
+  // Normalize line endings and handle stray carriage returns.
+  const normalized = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const lines = normalized.split('\n');
 
   let changed = 0;
   const out = lines.map((line) => {

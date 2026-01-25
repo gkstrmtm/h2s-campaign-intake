@@ -7,10 +7,12 @@ const rootDir = process.cwd();
 const publicDir = path.join(rootDir, 'public');
 const apiDir = path.join(rootDir, 'api');
 
-async function loadDotEnvFile(filePath) {
+async function loadDotEnvFile(filePath, { override = false } = {}) {
   try {
     const raw = await fs.readFile(filePath, 'utf8');
-    const lines = raw.split(/\r?\n/);
+    // Normalize line endings and handle stray carriage returns.
+    const normalized = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const lines = normalized.split('\n');
     for (const line of lines) {
       const trimmed = String(line || '').trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
@@ -27,7 +29,16 @@ async function loadDotEnvFile(filePath) {
         value = value.slice(1, -1);
       }
 
-      if (process.env[key] == null || process.env[key] === '') {
+      // Guard against accidental copy/paste of hidden newlines.
+      // Also strip literal "\\r"/"\\n" sequences which sometimes get pasted.
+      value = value
+        .replace(/[\r\n]+/g, '')
+        .replace(/\\r\\n/g, '')
+        .replace(/\\r/g, '')
+        .replace(/\\n/g, '')
+        .trim();
+
+      if (override || process.env[key] == null || process.env[key] === '') {
         process.env[key] = value;
       }
     }
@@ -37,9 +48,16 @@ async function loadDotEnvFile(filePath) {
 }
 
 // Best-effort env loading for local development.
-// Vercel will provide env vars in deployments; this is only for `npm run dev`.
-await loadDotEnvFile(path.join(rootDir, '.env'));
-await loadDotEnvFile(path.join(rootDir, '.env.local'));
+// Vercel will provide env vars in deployments; this is only for local-dev.
+// Typical precedence: .env then .env.local overrides.
+await loadDotEnvFile(path.join(rootDir, '.env'), { override: false });
+await loadDotEnvFile(path.join(rootDir, '.env.local'), { override: true });
+
+// Local dev default: disable app-level auth unless explicitly enabled.
+// This avoids confusing token mismatches when running on localhost.
+if (process.env.CRM_DISABLE_APP_AUTH == null || String(process.env.CRM_DISABLE_APP_AUTH).trim() === '') {
+  process.env.CRM_DISABLE_APP_AUTH = 'true';
+}
 
 const preferredPort = Number(process.env.PORT || 3000);
 
@@ -182,11 +200,47 @@ function createServer() {
 
       if (pathname.startsWith('/api/')) {
         if (pathname === '/api/health') {
+          const sendgridEnabled = process.env.SENDGRID_ENABLED !== 'false';
+          const sendgridApiKeyPresent = !!process.env.SENDGRID_API_KEY;
+          const sendgridFromEmail = process.env.SENDGRID_FROM_EMAIL || null;
+
+          const smsEnabled = String(process.env.SMS_ENABLED || '').toLowerCase() === 'true';
+          const useTwilio = String(process.env.USE_TWILIO || '').toLowerCase() === 'true';
+          const twilioAccountSidPresent = !!process.env.TWILIO_ACCOUNT_SID;
+          const twilioAuthTokenPresent = !!process.env.TWILIO_AUTH_TOKEN;
+          const twilioFromPresent = !!(
+            process.env.TWILIO_PHONE_NUMBER ||
+            process.env.TWILIO_FROM_NUMBER ||
+            process.env.TWILIO_MESSAGING_SERVICE_SID
+          );
+          const twilioReady = useTwilio && twilioAccountSidPresent && twilioAuthTokenPresent && twilioFromPresent;
+
           return sendJson(res, 200, {
             ok: true,
             service: 'local-dev',
             cwd: rootDir,
-            now: new Date().toISOString()
+            now: new Date().toISOString(),
+            crm_disable_app_auth: String(process.env.CRM_DISABLE_APP_AUTH || ''),
+            env: {
+              SENDGRID_ENABLED: process.env.SENDGRID_ENABLED ?? null,
+              SENDGRID_FROM_EMAIL: sendgridFromEmail,
+              SMS_ENABLED: process.env.SMS_ENABLED ?? null,
+              USE_TWILIO: process.env.USE_TWILIO ?? null
+            },
+            sendgrid: {
+              enabled: sendgridEnabled,
+              api_key_present: sendgridApiKeyPresent,
+              from_email_present: !!sendgridFromEmail,
+              from_email: sendgridFromEmail
+            },
+            sms: {
+              enabled: smsEnabled,
+              use_twilio: useTwilio,
+              twilio_ready: twilioReady,
+              twilio_account_sid_present: twilioAccountSidPresent,
+              twilio_auth_token_present: twilioAuthTokenPresent,
+              twilio_from_present: twilioFromPresent
+            }
           });
         }
 

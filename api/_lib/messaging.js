@@ -1,16 +1,15 @@
 import twilio from 'twilio';
 import sgMail from '@sendgrid/mail';
+import { isTwilioEnabled } from './flags.js';
 
 export async function sendLeadSms({ to, message }) {
-  const useTwilio = process.env.USE_TWILIO?.toLowerCase() === 'true';
+  const useTwilio = isTwilioEnabled(process.env);
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;
   const fromNumber = process.env.TWILIO_PHONE_NUMBER || process.env.TWILIO_FROM_NUMBER;
   const messagingServiceSid = process.env.TWILIO_MESSAGING_SERVICE_SID;
 
-  if (!useTwilio) {
-    return { ok: false, skipped: true, reason: 'USE_TWILIO!=true' };
-  }
+  if (!useTwilio) return { ok: false, skipped: true, reason: 'TWILIO_DISABLED' };
 
   if (!accountSid || !authToken || (!fromNumber && !messagingServiceSid)) {
     return {
@@ -47,8 +46,8 @@ export async function sendLeadEmail({ to, subject, text }) {
     return {
       ok: false,
       skipped: true,
-      reason: 'Missing SENDGRID_API_KEY',
-      required: ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL (optional)']
+      reason: 'SendGrid not configured (missing SENDGRID_API_KEY)',
+      required: ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL (optional)', 'SENDGRID_ENABLED (optional)']
     };
   }
 

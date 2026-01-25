@@ -2,6 +2,17 @@ import { applyCors } from './_lib/cors.js';
 import { requireCrmDevAuth } from './_lib/auth.js';
 import { getSupabaseServiceClient } from './_lib/supabase.js';
 
+function isLikelyUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function safeText(x, max = 500) {
   const s = String(x == null ? '' : x);
   if (s.length <= max) return s;
@@ -33,32 +44,59 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const { action, resource } = req.body || {};
 
-      if (String(action) !== 'add_link') {
+      const act = String(action || '').trim();
+
+      if (act !== 'add_link' && act !== 'add_resource') {
         return res.status(400).json({ ok: false, error: 'Invalid action' });
       }
 
       const name = safeText(resource?.name || '', 200).trim();
-      const url = safeText(resource?.url || resource?.value?.url || '', 2000).trim();
-      const add_utm_raw =
-        resource?.add_utm !== undefined
-          ? resource.add_utm
-          : resource?.value?.add_utm;
-      const add_utm = add_utm_raw == null ? true : !!add_utm_raw;
-
       if (!name) return res.status(400).json({ ok: false, error: 'Missing name' });
-      if (!url) return res.status(400).json({ ok: false, error: 'Missing url' });
 
       const now = new Date().toISOString();
-      const value = { url, add_utm };
+
+      if (act === 'add_link') {
+        const url = safeText(resource?.url || resource?.value?.url || '', 2000).trim();
+        const add_utm_raw =
+          resource?.add_utm !== undefined
+            ? resource.add_utm
+            : resource?.value?.add_utm;
+        const add_utm = add_utm_raw == null ? true : !!add_utm_raw;
+
+        if (!url) return res.status(400).json({ ok: false, error: 'Missing url' });
+        if (!isLikelyUrl(url)) return res.status(400).json({ ok: false, error: 'Invalid url (must be http/https)' });
+
+        const value = { url, add_utm };
+        const { data, error } = await supabase
+          .from('crm_brand_resources')
+          .insert({ kind: 'link', name, value, is_active: true, created_at: now, updated_at: now })
+          .select('resource_id, kind, name, value, is_active, created_at, updated_at')
+          .single();
+        if (error) throw error;
+        return res.status(200).json({ ok: true, resource: data });
+      }
+
+      // add_resource
+      const kind = safeText(resource?.kind || '', 40).trim().toLowerCase();
+      if (!['image', 'file', 'pdf'].includes(kind)) {
+        return res.status(400).json({ ok: false, error: 'Invalid kind (image|file|pdf)' });
+      }
+
+      const url = safeText(resource?.url || resource?.value?.url || '', 3000).trim();
+      if (!url) return res.status(400).json({ ok: false, error: 'Missing url' });
+      if (!isLikelyUrl(url)) return res.status(400).json({ ok: false, error: 'Invalid url (must be http/https)' });
+
+      const content_type = safeText(resource?.content_type || resource?.value?.content_type || '', 200).trim() || null;
+      const notes = safeText(resource?.notes || resource?.value?.notes || '', 500).trim() || null;
+      const value = { url, content_type, notes };
 
       const { data, error } = await supabase
         .from('crm_brand_resources')
-        .insert({ kind: 'link', name, value, is_active: true, created_at: now, updated_at: now })
+        .insert({ kind, name, value, is_active: true, created_at: now, updated_at: now })
         .select('resource_id, kind, name, value, is_active, created_at, updated_at')
         .single();
 
       if (error) throw error;
-
       return res.status(200).json({ ok: true, resource: data });
     }
 

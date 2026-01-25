@@ -79,6 +79,8 @@ export function matchCampaignTrigger(campaign, { event_type, source, payload } =
       : ((trigger.match && typeof trigger.match === 'object') ? trigger.match : {});
     const expectedTable = String(conditions.intake_table || conditions.table || '').trim();
     const expectedForm = String(conditions.intake_form || conditions.form_key || conditions.form || '').trim();
+    const expectedTagKey = String(conditions.tag_key || conditions.tag_unique_key || conditions.tag || '').trim();
+    const expectedTagId = String(conditions.tag_id || '').trim();
 
     if (expectedTable) {
       const actual = payloadString('intake_table') || payloadString('table') || payloadString('source_table');
@@ -88,6 +90,16 @@ export function matchCampaignTrigger(campaign, { event_type, source, payload } =
     if (expectedForm) {
       const actual = payloadString('intake_form') || payloadString('form_key') || payloadString('form');
       if (actual !== expectedForm) return { ok: false, start_step_index: 1 };
+    }
+
+    if (expectedTagKey) {
+      const actual = payloadString('tag_key') || payloadString('tag_unique_key') || payloadString('tag');
+      if (actual !== expectedTagKey) return { ok: false, start_step_index: 1 };
+    }
+
+    if (expectedTagId) {
+      const actual = payloadString('tag_id');
+      if (actual !== expectedTagId) return { ok: false, start_step_index: 1 };
     }
 
     const start = Number.isFinite(Number(trigger.start_step_index)) ? Number(trigger.start_step_index) : 1;
@@ -102,51 +114,44 @@ export function matchCampaignTrigger(campaign, { event_type, source, payload } =
   return { ok: false, start_step_index: 1 };
 }
 
-export async function ingestCrmEvent({
+async function processEventForExistingContact({
+  supabase,
   event_type,
   source,
   payload,
   contact,
-  occurred_at,
+  occurredAt,
   idempotency_key,
   base_url,
   ip,
   userAgent,
-  actor_type = 'system',
-  actor_id = 'api'
+  actor_type,
+  actor_id,
+  insertedEvent
 } = {}) {
-  const supabase = getSupabaseServiceClient();
-
   const evt = String(event_type || '').trim();
-  if (!evt) return { ok: false, error: 'Missing event_type' };
-
-  const occurredAt = parseIsoOrNow(occurred_at);
-
-  const up = await upsertContact({ contact: contact || {}, ip, userAgent });
-  if (!up.ok) return { ok: false, error: up.error || 'Invalid contact' };
-
-  const savedContact = up.contact;
-
   const eventRow = {
     occurred_at: occurredAt.toISOString(),
-    contact_id: savedContact.contact_id,
+    contact_id: contact.contact_id,
     event_type: evt,
     source: source ? String(source).slice(0, 120) : null,
     idempotency_key: idempotency_key ? String(idempotency_key).trim() : null,
     payload: payload && typeof payload === 'object' ? payload : {}
   };
 
-  let insertedEvent = null;
-  const { data: inserted, error: eventErr } = await supabase.from('crm_events').insert(eventRow).select('*').single();
-  if (eventErr) {
-    const msg = String(eventErr.message || 'Event insert failed');
-    const code = String(eventErr.code || '');
-    if (msg.toLowerCase().includes('duplicate') || code.includes('23505')) {
-      return { ok: true, deduped: true, contact_id: savedContact.contact_id };
+  let inserted = insertedEvent || null;
+  if (!inserted) {
+    const { data: created, error: eventErr } = await supabase.from('crm_events').insert(eventRow).select('*').single();
+    if (eventErr) {
+      const msg = String(eventErr.message || 'Event insert failed');
+      const code = String(eventErr.code || '');
+      if (msg.toLowerCase().includes('duplicate') || code.includes('23505')) {
+        return { ok: true, deduped: true, contact_id: contact.contact_id };
+      }
+      return { ok: false, error: msg };
     }
-    return { ok: false, error: msg };
+    inserted = created;
   }
-  insertedEvent = inserted;
 
   const { data: campaigns } = await supabase
     .from('crm_campaigns')
@@ -158,7 +163,7 @@ export async function ingestCrmEvent({
   for (const campaign of campaigns || []) {
     const match = matchCampaignTrigger(campaign, { event_type: evt, source: eventRow.source || '', payload: eventRow.payload || {} });
     if (!match.ok) continue;
-    const ok = await campaignMatchesTargeting(supabase, campaign, savedContact);
+    const ok = await campaignMatchesTargeting(supabase, campaign, contact);
     if (!ok) continue;
     matching.push({ campaign, start_step_index: match.start_step_index || 1 });
   }
@@ -173,7 +178,7 @@ export async function ingestCrmEvent({
       .from('crm_campaign_enrollments')
       .select('*')
       .eq('campaign_id', campaign.campaign_id)
-      .eq('contact_id', savedContact.contact_id)
+      .eq('contact_id', contact.contact_id)
       .maybeSingle();
 
     const enrollment = existingEnrollment
@@ -183,10 +188,10 @@ export async function ingestCrmEvent({
             .from('crm_campaign_enrollments')
             .insert({
               campaign_id: campaign.campaign_id,
-              contact_id: savedContact.contact_id,
+              contact_id: contact.contact_id,
               status: 'active',
               enrolled_at: occurredAt.toISOString(),
-              last_event_id: insertedEvent.event_id,
+              last_event_id: inserted.event_id,
               current_step_index: Math.max(0, startStepIndex - 1),
               updated_at: nowIso()
             })
@@ -222,10 +227,16 @@ export async function ingestCrmEvent({
         .maybeSingle();
 
       if (tv) {
+        const first = String(contact.first_name || '').trim();
+        const last = String(contact.last_name || '').trim();
+        const full = (first + ' ' + last).trim();
         const vars = {
-          first_name: savedContact.first_name || '',
-          email: savedContact.email || '',
-          phone: savedContact.phone_e164 || '',
+          first_name: first,
+          last_name: last,
+          full_name: full,
+          name: full || first || last,
+          email: contact.email || '',
+          phone: contact.phone_e164 || '',
           base_url: base_url || ''
         };
 
@@ -238,13 +249,13 @@ export async function ingestCrmEvent({
     const scheduledAt = computeScheduledAt({ step, occurredAt });
 
     const outbox = {
-      contact_id: savedContact.contact_id,
+      contact_id: contact.contact_id,
       campaign_id: campaign.campaign_id,
       campaign_step_id: step.campaign_step_id,
       enrollment_id: enrollment.enrollment_id,
       channel: step.channel,
-      to_phone_e164: step.channel === 'sms' ? savedContact.phone_e164 : null,
-      to_email: step.channel === 'email' ? savedContact.email : null,
+      to_phone_e164: step.channel === 'sms' ? contact.phone_e164 : null,
+      to_email: step.channel === 'email' ? contact.email : null,
       subject,
       text_body,
       html_body,
@@ -275,5 +286,88 @@ export async function ingestCrmEvent({
     });
   }
 
-  return { ok: true, contact_id: savedContact.contact_id, event_id: insertedEvent.event_id, enrollments };
+  return { ok: true, contact_id: contact.contact_id, event_id: inserted?.event_id || null, enrollments };
+}
+
+export async function ingestCrmEventForContactId({
+  contact_id,
+  event_type,
+  source,
+  payload,
+  occurred_at,
+  idempotency_key,
+  base_url,
+  ip,
+  userAgent,
+  actor_type = 'system',
+  actor_id = 'api'
+} = {}) {
+  const supabase = getSupabaseServiceClient();
+  const contactId = String(contact_id || '').trim();
+  if (!contactId) return { ok: false, error: 'Missing contact_id' };
+
+  const { data: contact } = await supabase
+    .from('crm_contacts')
+    .select('*')
+    .eq('contact_id', contactId)
+    .single();
+
+  if (!contact) return { ok: false, error: 'Contact not found' };
+
+  const occurredAt = parseIsoOrNow(occurred_at);
+  return processEventForExistingContact({
+    supabase,
+    event_type,
+    source,
+    payload,
+    contact,
+    occurredAt,
+    idempotency_key,
+    base_url,
+    ip,
+    userAgent,
+    actor_type,
+    actor_id
+  });
+}
+
+export async function ingestCrmEvent({
+  event_type,
+  source,
+  payload,
+  contact,
+  occurred_at,
+  idempotency_key,
+  base_url,
+  ip,
+  userAgent,
+  actor_type = 'system',
+  actor_id = 'api'
+} = {}) {
+  const supabase = getSupabaseServiceClient();
+
+  const evt = String(event_type || '').trim();
+  if (!evt) return { ok: false, error: 'Missing event_type' };
+
+  const occurredAt = parseIsoOrNow(occurred_at);
+
+  const up = await upsertContact({ contact: contact || {}, ip, userAgent });
+  if (!up.ok) return { ok: false, error: up.error || 'Invalid contact' };
+
+  const savedContact = up.contact;
+
+  return processEventForExistingContact({
+    supabase,
+    event_type: evt,
+    source,
+    payload,
+    contact: savedContact,
+    occurredAt,
+    idempotency_key,
+    base_url,
+    ip,
+    userAgent,
+    actor_type,
+    actor_id
+  });
 }

@@ -54,6 +54,39 @@ function hasEnv(env, key) {
   return env[key] != null && String(env[key]).trim() !== '';
 }
 
+function maskPhone(phone) {
+  const p = String(phone || '').trim();
+  if (!p) return '';
+  const digits = p.replace(/\D/g, '');
+  if (digits.length <= 4) return `...${digits}`;
+  return `...${digits.slice(-4)}`;
+}
+
+function maskSid(sid) {
+  const s = String(sid || '').trim();
+  if (!s) return '';
+  if (s.length <= 8) return `${s.slice(0, 2)}...`;
+  return `${s.slice(0, 2)}...${s.slice(-4)}`;
+}
+
+async function twilioAccountHasNumber({ accountSid, authToken, phone }) {
+  const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/IncomingPhoneNumbers.json?PageSize=200`;
+  const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Basic ${auth}`
+    }
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Twilio ${res.status}: ${text || res.statusText}`);
+  }
+  const data = await res.json();
+  const needle = String(phone || '').trim();
+  const list = Array.isArray(data?.incoming_phone_numbers) ? data.incoming_phone_numbers : [];
+  return list.some((n) => String(n?.phone_number || '').trim() === needle);
+}
+
 function summarizeKey(k) {
   return k;
 }
@@ -98,6 +131,7 @@ async function main() {
 
   // SMS (Twilio)
   const useTwilio = truthy(env.USE_TWILIO);
+  const liveTwilioCheck = truthy(env.ENV_CHECK_LIVE_TWILIO);
   if (useTwilio) {
     const hasFrom =
       hasEnv(env, 'TWILIO_PHONE_NUMBER') ||
@@ -111,6 +145,47 @@ async function main() {
 
     if (missingTwilio.length) {
       warnings.push(`USE_TWILIO=true but missing: ${missingTwilio.join(', ')}`);
+    } else if (liveTwilioCheck) {
+      const fromPhone = pickEnvValue(env, ['TWILIO_PHONE_NUMBER', 'TWILIO_FROM_NUMBER']);
+      const usingMsgService = hasEnv(env, 'TWILIO_MESSAGING_SERVICE_SID');
+
+      if (fromPhone && !usingMsgService) {
+        try {
+          const ok = await twilioAccountHasNumber({
+            accountSid: String(env.TWILIO_ACCOUNT_SID || '').trim(),
+            authToken: String(env.TWILIO_AUTH_TOKEN || '').trim(),
+            phone: fromPhone
+          });
+          if (!ok) {
+            warnings.push(
+              `Twilio live-check: from=${maskPhone(fromPhone)} is NOT an IncomingPhoneNumber on account ${maskSid(env.TWILIO_ACCOUNT_SID)} (credentials likely from a different project/account)`
+            );
+          }
+        } catch (e) {
+          warnings.push(
+            `Twilio live-check failed: ${e?.message || e}`
+          );
+        }
+      }
+    }
+  }
+
+  // CRM outbox SMS toggle
+  const smsDispatchEnabled = truthy(env.SMS_ENABLED);
+  if (smsDispatchEnabled) {
+    if (!useTwilio) {
+      warnings.push('SMS_ENABLED=true but USE_TWILIO is not true (CRM SMS dispatch will fail)');
+    }
+    const hasFrom =
+      hasEnv(env, 'TWILIO_PHONE_NUMBER') ||
+      hasEnv(env, 'TWILIO_FROM_NUMBER') ||
+      hasEnv(env, 'TWILIO_MESSAGING_SERVICE_SID');
+    const missingTwilio = [];
+    if (!hasEnv(env, 'TWILIO_ACCOUNT_SID')) missingTwilio.push('TWILIO_ACCOUNT_SID');
+    if (!hasEnv(env, 'TWILIO_AUTH_TOKEN')) missingTwilio.push('TWILIO_AUTH_TOKEN');
+    if (!hasFrom) missingTwilio.push('TWILIO_PHONE_NUMBER (or TWILIO_FROM_NUMBER / TWILIO_MESSAGING_SERVICE_SID)');
+    if (missingTwilio.length) {
+      warnings.push(`SMS_ENABLED=true but missing Twilio config: ${missingTwilio.join(', ')}`);
     }
   }
 

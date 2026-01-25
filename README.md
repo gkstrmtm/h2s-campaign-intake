@@ -75,7 +75,7 @@ Note: avoid committing Supabase service role keys to GitHub. If a service key is
 - `TWILIO_AUTH_TOKEN`
 - `TWILIO_PHONE_NUMBER` (or `TWILIO_FROM_NUMBER`) OR `TWILIO_MESSAGING_SERVICE_SID`
 
-Note: the CRM dispatch engine currently does not send SMS (Twilio integration deferred). SMS outbox items will be marked `skipped` unless `SMS_ENABLED=true`.
+Note: CRM SMS dispatch is controlled by `SMS_ENABLED=true` and requires Twilio (`USE_TWILIO=true` + credentials). If disabled, SMS outbox items will be marked `skipped`.
 
 ### AI (OpenAI)
 - `OPENAI_API_KEY`
@@ -89,6 +89,8 @@ Note: the CRM dispatch engine currently does not send SMS (Twilio integration de
 - `SENDGRID_API_KEY`
 - `SENDGRID_FROM_EMAIL` (optional; default `noreply@home2smart.com`)
 - `SENDGRID_ENABLED` (optional; set `false` to disable)
+
+To get `SENDGRID_API_KEY`: in SendGrid go to **Settings → API Keys**, create a key with **Mail Send** permission, then set it in `.env.local` (local) and/or Vercel Environment Variables (prod).
 
 ### Internal auth (required for CRM endpoints)
 - `INTERNAL_API_KEY` (long random string)

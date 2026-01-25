@@ -1,6 +1,7 @@
 import { applyCors } from './_lib/cors.js';
 import { requireCrmDevAuth } from './_lib/auth.js';
 import { getOpenAiClient, getOpenAiModel } from './_lib/openai.js';
+import { getSupabaseServiceClient } from './_lib/supabase.js';
 
 function safeText(x, max = 8000) {
   const s = String(x == null ? '' : x);
@@ -35,15 +36,42 @@ export default async function handler(req, res) {
     const client = getOpenAiClient();
     const model = getOpenAiModel();
 
+    // Company context (env-overridable)
+    const company = {
+      name: String(process.env.COMPANY_NAME || 'Home2Smart').trim(),
+      website: String(process.env.COMPANY_WEBSITE || 'https://home2smart.com').trim(),
+      support_email: String(process.env.COMPANY_SUPPORT_EMAIL || process.env.SENDGRID_FROM_EMAIL || 'contact@home2smart.com').trim(),
+      support_phone: String(process.env.COMPANY_SUPPORT_PHONE || '').trim() || null,
+      tagline: String(process.env.COMPANY_TAGLINE || 'Smart home services and support').trim()
+    };
+
+    // Brand resources (optional): pull a few active resources so AI can include real links/logo.
+    let brand_resources = [];
+    try {
+      const supabase = getSupabaseServiceClient();
+      const { data } = await supabase
+        .from('crm_brand_resources')
+        .select('kind,name,value,updated_at')
+        .eq('is_active', true)
+        .order('updated_at', { ascending: false })
+        .limit(50);
+      brand_resources = Array.isArray(data) ? data : [];
+    } catch {
+      brand_resources = [];
+    }
+
     const system =
-      'You are an expert marketing copywriter for a home services CRM. ' +
-      'Write clear, compliant, non-spammy messages. ' +
-      'No emojis. No excessive punctuation. No made-up discounts, dates, or policies. ' +
+      'You are an expert marketing copywriter and email designer for a home services CRM. ' +
+      'Write clear, compliant, non-spammy messages. No emojis. No excessive punctuation. ' +
+      'Do not invent discounts, dates, pricing, guarantees, or policies. ' +
+      'For email HTML: produce email-client-safe HTML (no JavaScript). Prefer tables for layout, inline CSS styles, and simple responsive patterns. ' +
       'Return ONLY valid JSON.';
 
     const user = {
       task: 'Generate message copy for a campaign step',
       channel: normalizedChannel,
+      company,
+      brand_resources,
       purpose: safeText(purpose, 500),
       tone: safeText(tone, 100),
       include: include && typeof include === 'object' ? include : {},
