@@ -230,7 +230,9 @@ async function processEventForExistingContact({
         const first = String(contact.first_name || '').trim();
         const last = String(contact.last_name || '').trim();
         const full = (first + ' ' + last).trim();
-        const vars = {
+        const attrs = contact.attributes && typeof contact.attributes === 'object' ? contact.attributes : {};
+        const custom = attrs.custom_vars && typeof attrs.custom_vars === 'object' ? attrs.custom_vars : {};
+        const vars = Object.assign({}, custom, {
           first_name: first,
           last_name: last,
           full_name: full,
@@ -238,7 +240,7 @@ async function processEventForExistingContact({
           email: contact.email || '',
           phone: contact.phone_e164 || '',
           base_url: base_url || ''
-        };
+        });
 
         subject = tv.subject ? renderVars(tv.subject, vars) : null;
         text_body = tv.text_body ? renderVars(tv.text_body, vars) : null;

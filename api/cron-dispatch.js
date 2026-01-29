@@ -111,6 +111,7 @@ export default async function handler(req, res) {
     const sendgridEnabled = process.env.SENDGRID_ENABLED !== 'false';
     const sendgridReady = sendgridEnabled && getSendGridReady();
     const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@home2smart.com';
+    const replyToEmail = process.env.SENDGRID_REPLY_TO_EMAIL || fromEmail;
 
     const processed = [];
 
@@ -242,6 +243,7 @@ export default async function handler(req, res) {
           const [resp] = await sgMail.send({
             to: msg.to_email,
             from: fromEmail,
+            replyTo: replyToEmail,
             subject,
             text,
             ...(html ? { html } : {})

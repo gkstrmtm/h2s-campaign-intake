@@ -51,8 +51,8 @@ function blendFallbackGuides(intents) {
     if (k === 'bundle_unsure') return 'bundle match';
     if (k === 'wifi') return 'Wi‑Fi';
     if (k === 'tv') return 'TV';
-    if (k === 'cameras') return 'cameras';
-    if (k === 'doorbell') return 'doorbell';
+    if (k === 'cameras') return 'Cameras';
+    if (k === 'doorbell') return 'Doorbell';
     return k;
   });
 
@@ -87,51 +87,56 @@ function fallbackGuide(intentRaw) {
     wifi: {
       title: 'Wi‑Fi quick wins (10 minutes)',
       items: [
-        'Reboot modem + router (unplug 30 seconds).',
-        'Place the router higher and central (not in a cabinet).',
-        'Separate 2.4GHz vs 5GHz names if devices keep dropping.',
-        'Run a speed test near the router vs the farthest room.',
-        'If the far room is < 30% of near-router speed, it’s time for mesh.'
+        'Write down what’s failing and where. Two rooms that matter most, plus what you’re doing when it fails (Zoom, streaming, gaming, doorbell alerts).',
+        'Find your router spot and take one photo of it. Include what it’s sitting near (TV, cabinet, window, corner). This one photo explains a lot.',
+        'Grab your internet plan speed and a recent speed test screenshot. One is what you pay for, one is what you get. Both matter.',
+        'Count your “always connected” devices. TVs, doorbells, cameras, consoles, tablets, laptops. This determines the right setup.',
+        'Pick your priority. “Fast everywhere” or “reliable everywhere.” Most people think they mean the same thing, they don’t.',
+        'If you want this handled clean, Home2Smart can build a setup that covers the rooms you actually use, then connect everything so it stays stable.'
       ]
     },
     tv: {
       title: 'TV setup quick wins (5 minutes)',
       items: [
-        'Sit down, then mark eye level on the wall (most comfort problems are height).',
-        'If glare is bad, rotate the mount angle before drilling anything permanent.',
-        'Plan power + HDMI path first (avoid visible cables later).',
-        'Use a surge protector rated for electronics (not a cheap strip).',
-        'If studs don’t align with the mount, don’t “wing it” with drywall anchors.'
+        'Decide what you want the wall to look like after. Clean with hidden cables, clean with a raceway, or “I don’t care.” This choice changes the whole install.',
+        'Take two photos. One of the wall straight-on, one showing the outlets below. That’s enough to plan it correctly.',
+        'Confirm the TV size and what’s going with it. Soundbar, Apple TV, console, cable box. Those decide spacing and cable plan.',
+        'Choose how you want it to move. Flat, tilt, or full-motion. Most regret comes from picking the wrong mount style for the room.',
+        'Pick the viewing spot that matters. Couch position and main seat. That determines height and centering.',
+        'If you want it to look like it belongs there, Home2Smart can mount it level, centered, and clean, with the cable plan handled so you do not redo anything later.'
       ]
     },
     cameras: {
       title: 'Camera placement blueprint (quick)',
       items: [
-        'Cover entry points first: front door, driveway, backyard gate.',
-        'Mount 8–10 ft high to reduce tampering and keep faces visible.',
-        'Aim across walk paths (side angle) instead of straight-on when possible.',
-        'Avoid pointing directly at sunrise/sunset (you’ll get washout).',
-        'Test night IR reflections before final mounting (eaves and soffits can glare).'
+        'Decide the goal for each camera. Identify faces, watch vehicles, protect packages, or cover a gate. One camera cannot do all of it well.',
+        'Make a quick list of entry points you actually use. Front door, driveway, back door, gate, garage. Those are your first wins.',
+        'Choose your power preference. Wired, plug-in, battery, or solar. This determines where cameras should realistically go.',
+        'Decide how you want alerts to feel. “Only important stuff” or “tell me everything.” This affects placement and settings.',
+        'Take a simple property walk and note lighting. Dark corners, streetlights, porch lights. Night footage is where people get disappointed.',
+        'If you want coverage that makes sense, Home2Smart can map the layout, choose spots that actually capture useful footage, and install it so the system works day and night.'
       ]
     },
     doorbell: {
       title: 'Doorbell camera quick setup (5 minutes)',
       items: [
-        'Mount so you capture faces: 48–52 inches is a common starting point.',
-        'Angle the camera slightly down if you’re getting too much sky.',
-        'Verify chime compatibility and transformer voltage before you wire.',
-        'Confirm Wi‑Fi signal at the door (weak signal = delayed alerts).',
-        'Turn on motion zones to avoid constant street-trigger spam.'
+        'Choose what you want it to catch. Faces first, packages second, street activity last. That priority determines angle and placement.',
+        'Take one photo inside and one outside. Outside: your door area from a few steps back. Inside: your chime box if you have one.',
+        'Decide how you want it to notify you. Phone only, chime only, both. This avoids the “why doesn’t it ring” frustration.',
+        'Check Wi‑Fi at the door with your phone. If your phone struggles there, doorbell performance usually will too.',
+        'Decide the package drop zone. Where drivers actually leave packages. That’s the view you need.',
+        'If you want it reliable, Home2Smart can mount it for the right view, handle wiring and chime setup, and make sure alerts are fast and consistent.'
       ]
     },
     bundle_unsure: {
       title: 'Fast decision guide (bundle match)',
       items: [
-        'If Wi‑Fi is unreliable, fix that first (it affects everything else).',
-        'If you want deterrence, start with doorbell + one driveway camera.',
-        'If you want coverage, prioritize entry points before interior cameras.',
-        'If you want a clean TV look, plan cable path + power before mounting.',
-        'If you want it done right once, pick a bundle and book when ready.'
+        'If anything “smart” in your house is unreliable, start with Wi‑Fi. Doorbells and cameras are only as good as the network behind them.',
+        'If you want immediate deterrence, start with doorbell + driveway coverage. That’s the fastest change in behavior and visibility.',
+        'If you want real coverage, list your entry points and cover those first. Random camera placement is where money gets wasted.',
+        'If you want the TV wall to look clean, decide the cable plan before anything else. That’s the difference between finished and messy.',
+        'If you want one visit and no backtracking, choose a bundle that matches your goal. You’re paying to avoid trial and error.',
+        'If you want the shortest path to “done,” Home2Smart can recommend the smallest setup that solves the problem, then install it clean.'
       ]
     }
   };

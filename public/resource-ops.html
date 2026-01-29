@@ -258,6 +258,16 @@
       transform: translateY(0);
       box-shadow: none;
     }
+
+    .legacyTemplateRow {
+      display: flex;
+      gap: var(--space-8);
+      align-items: center;
+      margin-top: var(--space-8);
+      flex-wrap: wrap;
+    }
+
+    .legacyTemplateRow .select { min-width: 280px; }
     .btn:disabled { 
       opacity: 0.40; 
       cursor: not-allowed;
@@ -1801,6 +1811,21 @@
               </div>
             </div>
 
+            <div class="legacyTemplateRow" id="legacyEmailTplRow" style="display:none;">
+              <label style="min-width: 160px;">Load legacy email template</label>
+              <select id="fLegacyEmailTpl" class="select">
+                <option value="">Select a template…</option>
+              </select>
+              <button id="btnLoadLegacyEmailTpl" class="btn" type="button">Load</button>
+            </div>
+
+            <div class="legacyTemplateRow" id="saveLegacyEmailTplRow" style="display:none;">
+              <label style="min-width: 160px;">Save as legacy template</label>
+              <input id="fSaveLegacyEmailTplKey" class="input" placeholder="template_key (e.g. welcome_email_v1)" style="min-width: 240px;" />
+              <input id="fSaveLegacyEmailTplName" class="input" placeholder="Name (optional)" style="min-width: 220px;" />
+              <button id="btnSaveLegacyEmailTpl" class="btn" type="button">Save</button>
+            </div>
+
             <div id="ctaSection">
               <div class="sectionHeading">Button & Link</div>
               <div class="help" style="margin-bottom: var(--space-12);">What the homeowner sees and where clicking takes them</div>
@@ -2041,6 +2066,18 @@
             <option value="sms">SMS (Text Message)</option>
             <option value="email">Email</option>
           </select>
+        </div>
+      </div>
+
+      <div class="fieldRow" id="addStepEmailTplRow" style="margin-top: var(--space-16); display:none;">
+        <div>
+          <label>Legacy email template (optional)</label>
+          <div class="legacyTemplateRow" style="margin-top: 6px;">
+            <select id="addStepEmailTpl" class="select">
+              <option value="">Select a template…</option>
+            </select>
+            <div class="help" style="margin: 0;">Applies subject/body after creating the step.</div>
+          </div>
         </div>
       </div>
 
@@ -2736,6 +2773,16 @@
         bodyWrap: $('bodyWrap'),
         lblStepTitle: $('lblStepTitle'),
         lblStepBody: $('lblStepBody'),
+
+        legacyEmailTplRow: $('legacyEmailTplRow'),
+        fLegacyEmailTpl: $('fLegacyEmailTpl'),
+        btnLoadLegacyEmailTpl: $('btnLoadLegacyEmailTpl'),
+
+        saveLegacyEmailTplRow: $('saveLegacyEmailTplRow'),
+        fSaveLegacyEmailTplKey: $('fSaveLegacyEmailTplKey'),
+        fSaveLegacyEmailTplName: $('fSaveLegacyEmailTplName'),
+        btnSaveLegacyEmailTpl: $('btnSaveLegacyEmailTpl'),
+
         fCtaLabel: $('fCtaLabel'),
         fLinkMode: $('fLinkMode'),
         directUrlWrap: $('directUrlWrap'),
@@ -2784,6 +2831,10 @@
         btnCloseAddStep: $('btnCloseAddStep'),
         addStepTime: $('addStepTime'),
         addStepChannel: $('addStepChannel'),
+
+        addStepEmailTplRow: $('addStepEmailTplRow'),
+        addStepEmailTpl: $('addStepEmailTpl'),
+
         btnConfirmAddStep: $('btnConfirmAddStep'),
         addStepCustomWrap: $('addStepCustomWrap'),
         addStepCustomDays: $('addStepCustomDays'),
@@ -3126,7 +3177,7 @@
         return { family_id: fam?.id || '', version_id: ver?.id || '', variant_id: va?.id || '' };
       }
 
-      function addStep(journey, timeGroup, channel, resourceRef){
+      function addStep(journey, timeGroup, channel, resourceRef, legacyTemplate){
         const ref = resourceRef || pickDefaultResourceRef();
         const step = {
           id: uid(),
@@ -3141,6 +3192,16 @@
           safety: { cooldown_hours: 0 },
           metrics_mock: { delivered: 180, ctr: 0.12, returns: 0.08, avg_time_sec: 40 },
         };
+
+        if (step.channel === 'email' && legacyTemplate) {
+          const subject = String(legacyTemplate.subject || legacyTemplate.name || legacyTemplate.template_key || '').trim();
+          const body = (legacyTemplate.text_body && String(legacyTemplate.text_body).trim())
+            ? String(legacyTemplate.text_body).trim()
+            : htmlToText(legacyTemplate.html_body || '');
+          if (subject) step.content.title = subject;
+          if (body) step.content.body = body;
+        }
+
         if (step.channel === 'sms' || step.channel === 'email') step.rules.requires_opt_in = true;
         journey.steps.push(step);
         journey.updated_at = nowIso();
@@ -3148,6 +3209,7 @@
         pushHistory('add-step');
         saveModel(model);
         renderAll();
+        return step;
       }
 
       function slugify(input){
@@ -3348,6 +3410,141 @@
         dom.smsCounter.textContent = 'SMS: ' + n + ' chars · ' + segments + ' segment(s)' + note;
       }
 
+      const legacyTplState = {
+        loaded: false,
+        loading: false,
+        templates: [],
+        loadError: null,
+      };
+
+      function getAuthToken(){
+        return localStorage.getItem('auth_token') || '';
+      }
+
+      function htmlToText(html){
+        try {
+          const div = document.createElement('div');
+          div.innerHTML = String(html || '');
+          const s = (div.textContent || div.innerText || '').trim();
+          return s;
+        } catch {
+          return String(html || '').trim();
+        }
+      }
+
+      function textToBasicHtml(text){
+        const s = String(text || '');
+        const esc = s
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+        const body = esc
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => `<p>${line}</p>`)
+          .join('\n');
+        return `<!DOCTYPE html><html><body>${body || '<p></p>'}</body></html>`;
+      }
+
+      function renderLegacyTemplateOptions(){
+        const selects = [dom.fLegacyEmailTpl, dom.addStepEmailTpl].filter(Boolean);
+        if (!selects.length) return;
+
+        selects.forEach((sel) => {
+          const current = sel.value;
+          sel.innerHTML = '';
+
+          const opt0 = document.createElement('option');
+          opt0.value = '';
+          opt0.textContent = legacyTplState.loading
+            ? 'Loading templates…'
+            : (legacyTplState.loaded && legacyTplState.templates.length === 0)
+              ? 'No legacy templates found'
+              : 'Select a template…';
+          sel.appendChild(opt0);
+
+          (legacyTplState.templates || []).forEach((t) => {
+            const id = t?.id != null ? String(t.id) : (t?.template_key ? String(t.template_key) : '');
+            if (!id) return;
+
+            const key = (t?.template_key || t?.name || ('Template ' + id)).toString();
+            const subj = (t?.subject || '').toString().trim();
+            const label = subj ? (key + ' — ' + subj.slice(0, 80)) : key;
+
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = label;
+            sel.appendChild(opt);
+          });
+
+          // Restore selection if still present.
+          if (current) sel.value = current;
+        });
+      }
+
+      function updateLegacyTemplateUiState(){
+        if (!dom.btnLoadLegacyEmailTpl) return;
+        const hasSelection = !!(dom.fLegacyEmailTpl && dom.fLegacyEmailTpl.value);
+        dom.btnLoadLegacyEmailTpl.disabled = legacyTplState.loading || !hasSelection;
+      }
+
+      async function ensureLegacyTemplatesLoaded(){
+        if (legacyTplState.loaded || legacyTplState.loading) return;
+        legacyTplState.loading = true;
+        legacyTplState.loadError = null;
+        renderLegacyTemplateOptions();
+        updateLegacyTemplateUiState();
+
+        try {
+          const token = getAuthToken();
+          if (!token) throw new Error('Missing auth token');
+          const resp = await fetch('/api/legacy-email-templates?limit=200', {
+            headers: {
+              'Authorization': 'Bearer ' + token,
+            }
+          });
+          const json = await resp.json().catch(() => ({}));
+          if (!resp.ok || !json.ok) {
+            throw new Error(json.error || 'Failed to load legacy templates');
+          }
+          legacyTplState.templates = Array.isArray(json.templates) ? json.templates : [];
+          legacyTplState.loaded = true;
+        } catch (err) {
+          legacyTplState.loadError = err?.message || String(err);
+          legacyTplState.templates = [];
+          legacyTplState.loaded = true;
+          console.warn('Legacy templates load failed:', legacyTplState.loadError);
+        } finally {
+          legacyTplState.loading = false;
+          renderLegacyTemplateOptions();
+          updateLegacyTemplateUiState();
+        }
+      }
+
+      function setLegacyTemplateRowVisible(isVisible){
+        const row = dom.legacyEmailTplRow || document.getElementById('legacyEmailTplRow');
+        if (!row) return;
+        row.style.display = isVisible ? '' : 'none';
+        if (isVisible) void ensureLegacyTemplatesLoaded();
+      }
+
+      function setSaveLegacyTemplateRowVisible(isVisible){
+        const row = dom.saveLegacyEmailTplRow || document.getElementById('saveLegacyEmailTplRow');
+        if (!row) return;
+        row.style.display = isVisible ? '' : 'none';
+        if (isVisible) void ensureLegacyTemplatesLoaded();
+      }
+
+      function updateAddStepEmailTemplateRow(){
+        if (!dom.addStepEmailTplRow || !dom.addStepChannel) return;
+        const isEmail = dom.addStepChannel.value === 'email';
+        dom.addStepEmailTplRow.style.display = isEmail ? '' : 'none';
+        if (dom.addStepEmailTpl && !isEmail) dom.addStepEmailTpl.value = '';
+        if (isEmail) void ensureLegacyTemplatesLoaded();
+      }
+
       function applyChannelFieldVisibility(channel){
         const ch = channel || 'web';
         const ctaSection = document.getElementById('ctaSection');
@@ -3358,6 +3555,7 @@
           dom.lblStepBody.textContent = 'SMS body';
           dom.smsCounter.style.display = '';
           if (ctaSection) ctaSection.style.display = 'none';
+          setLegacyTemplateRowVisible(false);
         } else if (ch === 'email') {
           dom.titleWrap.hidden = false;
           dom.bodyWrap.hidden = false;
@@ -3365,6 +3563,8 @@
           dom.lblStepBody.textContent = 'Email body';
           dom.smsCounter.style.display = 'none';
           if (ctaSection) ctaSection.style.display = '';
+          setLegacyTemplateRowVisible(true);
+          setSaveLegacyTemplateRowVisible(true);
         } else {
           dom.titleWrap.hidden = false;
           dom.bodyWrap.hidden = false;
@@ -3372,6 +3572,8 @@
           dom.lblStepBody.textContent = 'Body';
           dom.smsCounter.style.display = 'none';
           if (ctaSection) ctaSection.style.display = '';
+          setLegacyTemplateRowVisible(false);
+          setSaveLegacyTemplateRowVisible(false);
         }
       }
 
@@ -4028,6 +4230,7 @@
         dom.addStepNewResource.hidden = true;
         dom.addStepNewTitle.value = '';
         fillAddStepResourceSelectors();
+        updateAddStepEmailTemplateRow();
         dom.addStepOverlay.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
       }
@@ -4263,6 +4466,38 @@
         on(n, 'input', updateLivePreview);
       });
 
+      if (dom.fLegacyEmailTpl) {
+        on(dom.fLegacyEmailTpl, 'change', updateLegacyTemplateUiState);
+      }
+      if (dom.btnLoadLegacyEmailTpl) {
+        on(dom.btnLoadLegacyEmailTpl, 'click', () => {
+          const id = dom.fLegacyEmailTpl ? String(dom.fLegacyEmailTpl.value || '') : '';
+          if (!id) {
+            showToast('Select a legacy template first', 'warn');
+            updateLegacyTemplateUiState();
+            return;
+          }
+
+          const tpl = (legacyTplState.templates || []).find((t) => String(t?.id ?? '') === id || String(t?.template_key ?? '') === id);
+          if (!tpl) {
+            showToast('Template not found (refresh list)', 'warn');
+            return;
+          }
+
+          const subject = String(tpl.subject || tpl.name || tpl.template_key || '').trim();
+          const body = (tpl.text_body && String(tpl.text_body).trim())
+            ? String(tpl.text_body).trim()
+            : htmlToText(tpl.html_body || '');
+
+          dom.fStepTitle.value = subject;
+          dom.fStepBody.value = body;
+
+          markDraftChange();
+          syncInspectorToModel();
+          showToast('Loaded legacy template', 'success');
+        });
+      }
+
       [dom.fLinkMode, dom.fDirectUrl].forEach((n) => {
         on(n, 'change', updateLinkPreview);
         on(n, 'input', updateLinkPreview);
@@ -4323,6 +4558,7 @@
       on(dom.addStepTime, 'change', () => {
         dom.addStepCustomWrap.hidden = dom.addStepTime.value !== 'custom';
       });
+      on(dom.addStepChannel, 'change', updateAddStepEmailTemplateRow);
       on(dom.addStepResourceMode, 'change', () => {
         const isNew = dom.addStepResourceMode.value === 'new';
         dom.addStepExistingResource.hidden = isNew;
@@ -4355,9 +4591,78 @@
           };
         }
 
+        let tpl = null;
+        if (dom.addStepChannel.value === 'email' && dom.addStepEmailTpl && dom.addStepEmailTpl.value) {
+          const id = String(dom.addStepEmailTpl.value || '');
+          tpl = (legacyTplState.templates || []).find((t) => String(t?.id ?? '') === id || String(t?.template_key ?? '') === id) || null;
+        }
+
         closeAddStepModal();
-        addStep(journey, tg, dom.addStepChannel.value, ref);
+        addStep(journey, tg, dom.addStepChannel.value, ref, tpl);
       });
+
+      async function saveLegacyTemplateFromInspector(){
+        if (!dom.btnSaveLegacyEmailTpl) return;
+        const token = getAuthToken();
+        if (!token) {
+          showToast('Missing auth token', 'warn');
+          return;
+        }
+
+        const key = safe(dom.fSaveLegacyEmailTplKey?.value || '').trim();
+        const name = safe(dom.fSaveLegacyEmailTplName?.value || '').trim();
+        const subject = safe(dom.fStepTitle?.value || '').trim();
+        const text_body = String(dom.fStepBody?.value || '').trim();
+        const html_body = textToBasicHtml(text_body);
+
+        if (!key) {
+          showToast('Enter template_key to save', 'warn');
+          return;
+        }
+
+        try {
+          dom.btnSaveLegacyEmailTpl.disabled = true;
+          const resp = await fetch('/api/legacy-email-templates', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              template_key: key,
+              name: name || null,
+              subject: subject || null,
+                category: 'journey_builder',
+                html_body: html_body || null,
+              text_body: text_body || null,
+              is_active: true,
+            }),
+          });
+          const json = await resp.json().catch(() => ({}));
+          if (!resp.ok || !json.ok) {
+            throw new Error(json.error || 'Failed to save template');
+          }
+
+          // Refresh lists
+          legacyTplState.loaded = false;
+          legacyTplState.loading = false;
+          legacyTplState.templates = [];
+          legacyTplState.loadError = null;
+          await ensureLegacyTemplatesLoaded();
+
+          const newId = String(json.template?.id ?? json.template?.template_key ?? key);
+          if (dom.fLegacyEmailTpl) dom.fLegacyEmailTpl.value = newId;
+          if (dom.addStepEmailTpl) dom.addStepEmailTpl.value = newId;
+          updateLegacyTemplateUiState();
+          showToast('Saved legacy template', 'success');
+        } catch (err) {
+          showToast(err?.message || String(err), 'warn');
+        } finally {
+          dom.btnSaveLegacyEmailTpl.disabled = false;
+        }
+      }
+
+      on(dom.btnSaveLegacyEmailTpl, 'click', saveLegacyTemplateFromInspector);
 
       setRailTab('experiences');
       setInspectorTab('content');

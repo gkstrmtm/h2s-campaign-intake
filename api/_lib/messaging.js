@@ -37,6 +37,7 @@ export async function sendLeadEmail({ to, subject, text }) {
   const enabled = process.env.SENDGRID_ENABLED !== 'false';
   const apiKey = process.env.SENDGRID_API_KEY;
   const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@home2smart.com';
+  const replyToEmail = process.env.SENDGRID_REPLY_TO_EMAIL || fromEmail;
 
   if (!enabled) {
     return { ok: false, skipped: true, reason: 'SENDGRID_ENABLED=false' };
@@ -55,6 +56,7 @@ export async function sendLeadEmail({ to, subject, text }) {
   const [resp] = await sgMail.send({
     to,
     from: fromEmail,
+    replyTo: replyToEmail,
     subject,
     text
   });

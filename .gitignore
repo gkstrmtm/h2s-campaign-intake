@@ -5,6 +5,9 @@ node_modules/
 # Large historical workspace artifacts; not needed to run CRM
 h2s-bundles-workspace/
 
+# Large historical workspace artifacts; not needed to run CRM
+_shop-workspace/
+
 .env
 .env.*
 !.env.example

@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, campaigns: data || [] });
   }
 
-  // POST /api/campaigns { action: 'create_campaign' | 'add_step' | 'duplicate_campaign', ... }
+  // POST /api/campaigns { action: 'create_campaign' | 'add_step' | 'delete_step' | 'duplicate_campaign', ... }
   if (req.method === 'POST') {
     const body = req.body || {};
     const action = String(body.action || '').trim();
@@ -169,6 +169,66 @@ export default async function handler(req, res) {
       });
 
       return res.status(201).json({ ok: true, step: data });
+    }
+
+    if (action === 'delete_step') {
+      const campaign_step_id = String(body.campaign_step_id || '').trim();
+      if (!campaign_step_id) return res.status(400).json({ ok: false, error: 'Missing campaign_step_id' });
+
+      const { data: existing, error: findErr } = await supabase
+        .from('crm_campaign_steps')
+        .select('campaign_step_id,campaign_id,step_index,channel')
+        .eq('campaign_step_id', campaign_step_id)
+        .maybeSingle();
+
+      if (findErr) return res.status(500).json({ ok: false, error: findErr.message || 'Lookup failed' });
+      if (!existing) return res.status(404).json({ ok: false, error: 'Not found' });
+
+      const campaign_id = String(existing.campaign_id);
+
+      const { error: delErr } = await supabase
+        .from('crm_campaign_steps')
+        .delete()
+        .eq('campaign_step_id', campaign_step_id);
+
+      if (delErr) return res.status(500).json({ ok: false, error: delErr.message || 'Delete failed' });
+
+      // Reindex remaining steps to avoid gaps (step_index is used for ordering).
+      const { data: remaining, error: listErr } = await supabase
+        .from('crm_campaign_steps')
+        .select('campaign_step_id,step_index')
+        .eq('campaign_id', campaign_id)
+        .order('step_index', { ascending: true });
+
+      if (listErr) return res.status(500).json({ ok: false, error: listErr.message || 'Reindex query failed' });
+
+      let nextIndex = 1;
+      for (const s of remaining || []) {
+        const desired = nextIndex;
+        nextIndex++;
+        if (Number(s.step_index) === desired) continue;
+        // eslint-disable-next-line no-await-in-loop
+        await supabase
+          .from('crm_campaign_steps')
+          .update({ step_index: desired })
+          .eq('campaign_step_id', s.campaign_step_id);
+      }
+
+      await supabase
+        .from('crm_campaigns')
+        .update({ updated_at: nowIso() })
+        .eq('campaign_id', campaign_id);
+
+      await audit({
+        action: 'campaign_step.delete',
+        entity_type: 'crm_campaign_steps',
+        entity_id: campaign_step_id,
+        details: { campaign_id, step_index: existing.step_index, channel: existing.channel },
+        ip,
+        userAgent
+      });
+
+      return res.status(200).json({ ok: true, deleted: { campaign_step_id, campaign_id }, remaining_count: (remaining || []).length });
     }
 
     if (action === 'duplicate_campaign') {

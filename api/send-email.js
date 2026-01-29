@@ -37,6 +37,7 @@ export default async function handler(req, res) {
 
   const emailEnabled = process.env.SENDGRID_ENABLED !== 'false';
   const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@home2smart.com';
+  const replyToEmail = process.env.SENDGRID_REPLY_TO_EMAIL || fromEmail;
 
   if (process.env.SENDGRID_API_KEY) {
     sgMail.setApiKey(process.env.SENDGRID_API_KEY);
@@ -124,6 +125,7 @@ export default async function handler(req, res) {
       const msg = {
         to: to_email,
         from: fromEmail,
+        replyTo: replyToEmail,
         subject,
         text: textBody,
         html: htmlBody,

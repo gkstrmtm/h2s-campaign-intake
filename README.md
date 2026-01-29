@@ -75,6 +75,20 @@ Note: avoid committing Supabase service role keys to GitHub. If a service key is
 - `TWILIO_AUTH_TOKEN`
 - `TWILIO_PHONE_NUMBER` (or `TWILIO_FROM_NUMBER`) OR `TWILIO_MESSAGING_SERVICE_SID`
 
+#### Inbound SMS webhook (required for inbound threads)
+To receive and display inbound SMS in the CRM thread view, Twilio must be configured to send incoming messages to:
+
+- `POST https://h2s-campaign-intake.vercel.app/api/twilio-webhook`
+
+If Twilio is not configured, it will auto-reply with:
+“Thanks for the message. Configure your number's SMS URL…”
+
+Configure in Twilio Console (one of these, depending on how the number is set up):
+- Phone number: **Active Numbers → (your number) → Messaging → A message comes in**
+- Messaging Service: **Messaging → Services → (service) → Integration → Incoming Messages**
+
+Set the handler to **Webhook**, method **POST**, URL as above.
+
 Note: CRM SMS dispatch is controlled by `SMS_ENABLED=true` and requires Twilio (`USE_TWILIO=true` + credentials). If disabled, SMS outbox items will be marked `skipped`.
 
 ### AI (OpenAI)

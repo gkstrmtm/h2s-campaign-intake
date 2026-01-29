@@ -180,6 +180,14 @@
 
     .btn.primary:hover { background: var(--accent-secondary); }
 
+    .btn.danger {
+      background: var(--state-danger);
+      border-color: transparent;
+      color: white;
+    }
+
+    .btn.danger:hover { filter: brightness(0.95); }
+
     .btn:disabled { opacity: 0.40; cursor: not-allowed; }
 
     .workspace {
@@ -406,6 +414,29 @@
       margin-top: var(--space-12);
     }
 
+    .varEditorRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-8);
+      align-items: center;
+      margin-top: var(--space-12);
+    }
+
+    .varKeyBox {
+      min-width: 170px;
+      flex: 0 0 auto;
+    }
+
+    .varMeaningBox {
+      flex: 1 1 240px;
+      min-width: 220px;
+    }
+
+    .varValueInput {
+      flex: 1 1 260px;
+      min-width: 220px;
+    }
+
     .btn.small {
       min-height: 36px;
       padding: 8px 10px;
@@ -609,6 +640,13 @@
       font-size: var(--text-base);
     }
 
+    .varInsertSelect {
+      width: auto;
+      min-width: 190px;
+      max-width: 320px;
+      flex: 0 0 auto;
+    }
+
     .select:focus { outline: none; border-color: var(--border-color-strong); }
 
     .stack { display: flex; flex-direction: column; gap: var(--space-12); }
@@ -779,7 +817,9 @@
       border-radius: var(--radius-lg);
       background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.00));
       border: var(--border-width) solid var(--border-color);
-      overflow: hidden;
+      overflow: auto;
+      height: 420px;
+      max-height: 52vh;
     }
 
     [data-theme="dark"] .smsThread {
@@ -852,6 +892,38 @@
       text-align: left;
     }
 
+    .smsComposer {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: var(--border-width) solid var(--border-color);
+    }
+
+    .smsComposerInput {
+      flex: 1;
+      min-height: 44px;
+      max-height: 140px;
+      resize: none;
+      border-radius: 20px;
+      padding: 10px 12px;
+      border: var(--border-width) solid var(--border-color);
+      background: var(--surface-input);
+      color: var(--text-primary);
+      font-size: var(--text-base);
+      line-height: 1.35;
+    }
+
+    .smsComposerInput:focus { outline: none; border-color: var(--border-color-strong); }
+
+    .smsSendBtn {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
     /* Email thread */
     .emailThread {
       display: flex;
@@ -861,7 +933,9 @@
       border-radius: var(--radius-lg);
       background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.00));
       border: var(--border-width) solid var(--border-color);
-      overflow: hidden;
+      overflow: auto;
+      height: 420px;
+      max-height: 52vh;
     }
 
     [data-theme="dark"] .emailThread {
@@ -888,6 +962,11 @@
       border-color: rgba(239, 68, 68, 0.25);
     }
 
+    .emailItem.inbound {
+      background: rgba(59, 130, 246, 0.06);
+      border-color: rgba(59, 130, 246, 0.18);
+    }
+
     .emailSubject {
       font-weight: 650;
       margin-bottom: 6px;
@@ -906,6 +985,15 @@
       text-align: right;
       margin-top: 6px;
       max-width: 240px;
+    }
+
+    .emailComposer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: var(--border-width) solid var(--border-color);
     }
 
     .tinyBtn {
@@ -1048,20 +1136,81 @@
         selectedContactId: null,
         contactDetail: null,
 
+        unmappedSmsThreads: [],
+        selectedUnmappedPhone: null,
+        unmappedThreadDetail: null,
+
+        contactPollTimer: null,
+        contactPollInFlight: false,
+        isComposingMessage: false,
+        draftsByContactId: {},
+        emailDraftsByContactId: {},
+
         allTags: null,
         allTagsLoadedAt: null,
         tagsLoading: false,
+
+        variableDefs: null,
+        variableDefsLoadedAt: null,
 
         editor: {
           channel: 'sms',
           subject: '',
           text_body: '',
-          html_body: ''
+          html_body: '',
+          legacy_template_id: '',
+          legacy_template_key: '',
+          legacy_template_name: ''
         },
         editorForStepId: null,
         stepEditorForStepId: null,
-        saving: false
+        legacyEmailTemplates: {
+          loaded: false,
+          loading: false,
+          templates: [],
+          loadError: null
+        },
+        saving: false,
+        deletingStep: false,
+        activeStepModal: null
       };
+
+      function stopContactPolling() {
+        if (state.contactPollTimer) {
+          clearInterval(state.contactPollTimer);
+          state.contactPollTimer = null;
+        }
+        state.contactPollInFlight = false;
+      }
+
+      function startContactPolling() {
+        stopContactPolling();
+        if (state.view !== 'contacts') return;
+        if (!state.selectedContactId && !state.selectedUnmappedPhone) return;
+
+        state.contactPollTimer = setInterval(async () => {
+          if (state.view !== 'contacts') return;
+          if (!state.selectedContactId && !state.selectedUnmappedPhone) return;
+          if (state.contactPollInFlight) return;
+          if (state.isComposingMessage) return;
+
+          state.contactPollInFlight = true;
+          try {
+            // Always refresh the unmapped inbox list while in Contacts view.
+            await loadUnmappedSms().catch(() => {});
+
+            if (state.selectedContactId) {
+              await loadContactDetail(state.selectedContactId);
+            } else if (state.selectedUnmappedPhone) {
+              await loadUnmappedSmsThread(state.selectedUnmappedPhone);
+            }
+          } catch {
+            // ignore
+          } finally {
+            state.contactPollInFlight = false;
+          }
+        }, 8000);
+      }
 
       const ui = {
         modalZ: 1100
@@ -1072,6 +1221,8 @@
       function setView(next){
         const v = next === 'contacts' ? 'contacts' : 'journeys';
         if (state.view === v) return;
+
+        stopContactPolling();
         state.view = v;
 
         // Clear selections when switching contexts.
@@ -1082,12 +1233,16 @@
         state.selectedContactId = null;
         state.contactDetail = null;
 
+        state.selectedUnmappedPhone = null;
+        state.unmappedThreadDetail = null;
+
         dom.btnModeJourneys.className = 'btn' + (v === 'journeys' ? ' primary' : '');
         dom.btnModeContacts.className = 'btn' + (v === 'contacts' ? ' primary' : '');
 
         dom.builderToolbar.className = 'toolbar';
         dom.btnCreate.textContent = v === 'journeys' ? 'Create blank' : 'Add contact';
         dom.btnTemplate.className = 'btn' + (v === 'journeys' ? '' : ' hide');
+        dom.btnTemplate.disabled = v !== 'journeys';
         dom.btnSeed.className = 'btn' + (v === 'journeys' ? '' : ' hide');
         dom.search.placeholder = v === 'journeys' ? 'Search journeys...' : 'Search contacts (name/email/phone)...';
         dom.timelineHeader.textContent = v === 'journeys' ? 'Select a journey' : 'Select a contact';
@@ -1105,7 +1260,9 @@
           loadCampaigns().catch(showError);
         } else {
           loadContacts().catch(showError);
+          loadUnmappedSms().catch(() => {});
           ensureAllTags().catch(() => {});
+          ensureVariableDefs().catch(() => {});
         }
       }
 
@@ -1540,6 +1697,7 @@
       async function openResourceLibraryModal({ context, onUse } = {}) {
         const body = document.createElement('div');
         body.appendChild(el('div', { class: 'help', text: 'Saved assets you can insert into messages (links, images, files).' }));
+        body.appendChild(el('div', { class: 'help', text: 'Tip: use Upload for new assets, or Import to pull existing Supabase files used across your other apps (e.g. bundles/portal).' }));
         body.appendChild(el('div', { class: 'dividerLine' }));
 
         const useUtm = document.createElement('input');
@@ -1793,13 +1951,370 @@
           })().catch(showError);
         });
 
+        const uploadBtn = el('button', { class: 'btn primary', type: 'button', text: 'Upload' });
+        uploadBtn.addEventListener('click', () => {
+          (async () => {
+            const form = el('div', { class: 'stack' }, []);
+
+            const kindSel = document.createElement('select');
+            kindSel.className = 'select';
+            ;[
+              { value: '', label: 'Auto-detect' },
+              { value: 'image', label: 'Image' },
+              { value: 'pdf', label: 'PDF' },
+              { value: 'file', label: 'File' }
+            ].forEach((o) => {
+              const opt = document.createElement('option');
+              opt.value = o.value;
+              opt.textContent = o.label;
+              kindSel.appendChild(opt);
+            });
+
+            const nameInput = el('input', { class: 'input', type: 'text', placeholder: 'Display name (optional)' });
+            const notesInput = el('input', { class: 'input', type: 'text', placeholder: 'Notes (optional)' });
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.className = 'input';
+
+            form.appendChild(el('div', null, [el('label', { class: 'label', text: 'Kind' }), kindSel]));
+            form.appendChild(el('div', null, [el('label', { class: 'label', text: 'File' }), fileInput]));
+            form.appendChild(el('div', null, [el('label', { class: 'label', text: 'Name' }), nameInput]));
+            form.appendChild(el('div', null, [el('label', { class: 'label', text: 'Notes' }), notesInput]));
+
+            await new Promise((resolve) => {
+              const mm = openModal({
+                title: 'Upload to library',
+                body: form,
+                closeText: 'Cancel',
+                actions: [
+                  {
+                    text: 'Upload',
+                    className: 'btn primary',
+                    onClick: async () => {
+                      try {
+                        const f = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+                        if (!f) return toast('Pick a file', 'warn');
+
+                        const fd = new FormData();
+                        fd.append('file', f, f.name);
+                        if (String(kindSel.value || '').trim()) fd.append('kind', String(kindSel.value || '').trim());
+                        if (String(nameInput.value || '').trim()) fd.append('name', String(nameInput.value || '').trim());
+                        if (String(notesInput.value || '').trim()) fd.append('notes', String(notesInput.value || '').trim());
+
+                        const headers = authHeader() || {};
+                        const resp = await fetch('/api/library-upload', { method: 'POST', headers, body: fd });
+                        const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+                        const json = ct.includes('application/json') ? await resp.json().catch(() => ({})) : {};
+                        if (!resp.ok || json.ok === false) throw new Error(json.error || ('Upload failed (' + resp.status + ')'));
+
+                        toast('Uploaded', 'ok');
+                        mm.destroy();
+                        resolve(true);
+                      } catch (e) {
+                        showError(e);
+                      }
+                    }
+                  }
+                ],
+                onBeforeClose: () => {
+                  resolve(false);
+                  return true;
+                }
+              });
+              setTimeout(() => fileInput.focus(), 0);
+            });
+
+            await refresh();
+          })().catch(showError);
+        });
+
+        const importBtn = el('button', { class: 'btn', type: 'button', text: 'Import from Supabase' });
+        importBtn.addEventListener('click', () => {
+          (async () => {
+            const wrap = el('div', { class: 'stack' }, []);
+            wrap.appendChild(el('div', { class: 'help', text: 'This pulls files already in Supabase Storage into the CRM library list (no re-upload).' }));
+
+            const bucketSel = document.createElement('select');
+            bucketSel.className = 'select';
+            bucketSel.appendChild(el('option', { value: '', text: 'Loading buckets…' }, []));
+
+            const prefixInput = el('input', { class: 'input', type: 'text', placeholder: 'Prefix/folder (optional) e.g. bundles, marketing, assets' });
+
+            // Simple navigation history for folder browsing.
+            // Only pushes when the user clicks "Open folder".
+            const prefixHistory = [];
+            const backBtn = el('button', { class: 'btn', type: 'button', text: 'Back' });
+            backBtn.disabled = true;
+
+            function syncBackBtn(){
+              backBtn.disabled = prefixHistory.length === 0;
+            }
+
+            backBtn.addEventListener('click', async () => {
+              if (!prefixHistory.length) return;
+              const prev = prefixHistory.pop();
+              prefixInput.value = String(prev || '').trim();
+              syncBackBtn();
+              await scanBtn.click();
+            });
+            const limitSel = document.createElement('select');
+            limitSel.className = 'select';
+            ;[
+              { value: '30', label: '30 items' },
+              { value: '60', label: '60 items' },
+              { value: '100', label: '100 items' },
+              { value: '200', label: '200 items' }
+            ].forEach((o) => {
+              const opt = document.createElement('option');
+              opt.value = o.value;
+              opt.textContent = o.label;
+              limitSel.appendChild(opt);
+            });
+            limitSel.value = '60';
+
+            const listBox = el('div', { class: 'list' }, []);
+            listBox.style.maxHeight = '360px';
+            listBox.style.overflowY = 'auto';
+            listBox.style.borderRadius = '12px';
+
+            const btnRow = el('div', { class: 'row' }, []);
+            btnRow.style.justifyContent = 'space-between';
+            btnRow.style.gap = '8px';
+
+            const scanBtn = el('button', { class: 'btn', type: 'button', text: 'Scan' });
+            const importSelectedBtn = el('button', { class: 'btn primary', type: 'button', text: 'Import selected' });
+            importSelectedBtn.disabled = true;
+
+            let lastScan = [];
+            let selected = new Set();
+
+            function resetScan(){
+              lastScan = [];
+              selected = new Set();
+              importSelectedBtn.disabled = true;
+              listBox.innerHTML = '';
+              listBox.appendChild(el('div', { class: 'empty', text: 'Scan to show files' }));
+            }
+
+            resetScan();
+
+            bucketSel.addEventListener('change', () => {
+              resetScan();
+            });
+
+            function renderScan(){
+              listBox.innerHTML = '';
+              selected = new Set();
+              importSelectedBtn.disabled = true;
+
+              if (!lastScan.length) {
+                listBox.appendChild(el('div', { class: 'empty', text: 'No results' }));
+                return;
+              }
+
+              const topHelp = el('div', { class: 'help', text: 'Select items to import into the CRM Resource Library:' });
+              listBox.appendChild(topHelp);
+
+              lastScan.forEach((it) => {
+                const row = el('div', { class: 'card' }, []);
+                const line = el('div', { class: 'row' }, []);
+                line.style.justifyContent = 'space-between';
+                line.style.gap = '10px';
+
+                const left = el('div', { class: 'stack' }, []);
+                left.appendChild(el('div', { class: 'cardTitle', text: (it.name || it.path || 'File') + (it.kind ? (' (' + it.kind + ')') : '') }));
+                left.appendChild(el('div', { class: 'cardMeta' }, [el('span', { class: 'muted', text: (it.bucket || '') + ' / ' + (it.path || '') })]));
+
+                if (it.kind === 'image' && !it.is_folder) {
+                  const img = document.createElement('img');
+                  img.alt = String(it.name || 'Image');
+                  img.style.maxWidth = '100%';
+                  img.style.maxHeight = '100px';
+                  img.style.objectFit = 'contain';
+                  img.style.borderRadius = '10px';
+                  img.style.marginTop = '8px';
+                  img.style.opacity = '0.95';
+                  left.appendChild(img);
+
+                  // Use signed URLs so previews work even if the bucket is private.
+                  (async () => {
+                    try {
+                      const qs = new URLSearchParams();
+                      qs.set('bucket', String(it.bucket || ''));
+                      qs.set('path', String(it.path || ''));
+                      const d = await apiGet('/api/library-signed-url?' + qs.toString());
+                      if (d?.signed_url) img.src = String(d.signed_url);
+                    } catch {
+                      // ignore preview failures
+                    }
+                  })();
+                }
+
+                const right = el('div', { class: 'row' }, []);
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.addEventListener('change', () => {
+                  const key = String(it.path || '');
+                  if (!key) return;
+                  if (cb.checked) selected.add(key);
+                  else selected.delete(key);
+                  importSelectedBtn.disabled = selected.size === 0;
+                });
+
+                const openBtn = el('button', { class: 'btn', type: 'button', text: it.is_folder ? 'Open folder' : 'Open' });
+                openBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  (async () => {
+                    try {
+                      if (it.is_folder) {
+                        const current = String(prefixInput.value || '').trim();
+                        const p = String(it.path || '').replace(/\/$/, '');
+                        if (p !== current) {
+                          prefixHistory.push(current);
+                          syncBackBtn();
+                          prefixInput.value = p;
+                        }
+                        await scanBtn.click();
+                        return;
+                      }
+
+                      // Open a blank tab synchronously to avoid popup blockers, then set location.
+                      const w = window.open('about:blank', '_blank', 'noopener');
+                      const qs = new URLSearchParams();
+                      qs.set('bucket', String(it.bucket || ''));
+                      qs.set('path', String(it.path || ''));
+                      const d = await apiGet('/api/library-signed-url?' + qs.toString());
+                      const u = d?.signed_url ? String(d.signed_url) : (it.url ? String(it.url) : '');
+                      if (!u) throw new Error('No URL');
+                      if (w) w.location = u;
+                      else window.open(u, '_blank', 'noopener');
+                    } catch (err) {
+                      showError(err);
+                    }
+                  })();
+                });
+
+                right.appendChild(openBtn);
+                right.appendChild(cb);
+                line.appendChild(left);
+                line.appendChild(right);
+                row.appendChild(line);
+                listBox.appendChild(row);
+              });
+            }
+
+            scanBtn.addEventListener('click', async () => {
+              scanBtn.disabled = true;
+              try {
+                const bucket = String(bucketSel.value || '').trim();
+                const prefix = String(prefixInput.value || '').trim();
+                const lim = String(limitSel.value || '60');
+                const qs = new URLSearchParams();
+                if (bucket) qs.set('bucket', bucket);
+                if (prefix) qs.set('prefix', prefix);
+                if (lim) qs.set('limit', lim);
+
+                const data = await apiGet('/api/library-storage?' + qs.toString());
+
+                lastScan = Array.isArray(data?.items) ? data.items : [];
+                renderScan();
+                if (!lastScan.length) toast('No files found', 'warn');
+              } catch (e) {
+                showError(e);
+              } finally {
+                scanBtn.disabled = false;
+              }
+            });
+
+            importSelectedBtn.addEventListener('click', async () => {
+              importSelectedBtn.disabled = true;
+              try {
+                const bucket = String(bucketSel.value || '').trim();
+                if (!bucket) return toast('Pick a bucket', 'warn');
+                const paths = Array.from(selected);
+                if (!paths.length) return toast('Select at least one', 'warn');
+
+                await apiJson('/api/library-import', 'POST', { bucket, paths });
+                toast('Imported ' + paths.length, 'ok');
+                await refresh();
+              } catch (e) {
+                showError(e);
+              } finally {
+                importSelectedBtn.disabled = selected.size === 0;
+              }
+            });
+
+            btnRow.appendChild(scanBtn);
+            btnRow.appendChild(importSelectedBtn);
+
+            wrap.appendChild(el('div', null, [el('label', { class: 'label', text: 'Bucket' }), bucketSel]));
+            wrap.appendChild(el('div', null, [
+              el('label', { class: 'label', text: 'Prefix (optional)' }),
+              el('div', { class: 'toolbar', style: 'gap:8px; flex-wrap:wrap; align-items:center' }, [backBtn, prefixInput])
+            ]));
+            wrap.appendChild(el('div', null, [el('label', { class: 'label', text: 'Limit' }), limitSel]));
+            wrap.appendChild(btnRow);
+            wrap.appendChild(listBox);
+
+            // Load buckets dynamically from the server so the user doesn't have to type them.
+            (async () => {
+              try {
+                const data = await apiGet('/api/library-buckets');
+                const buckets = Array.isArray(data?.buckets) ? data.buckets : [];
+                const preferred = Array.isArray(data?.preferred) ? data.preferred : [];
+
+                const names = buckets
+                  .map((b) => String(b?.name || '').trim())
+                  .filter(Boolean);
+
+                bucketSel.innerHTML = '';
+                if (!names.length) {
+                  bucketSel.appendChild(el('option', { value: '', text: 'No buckets found' }, []));
+                  return;
+                }
+
+                names.forEach((b) => {
+                  const label = preferred.includes(b) ? `${b} (preferred)` : b;
+                  bucketSel.appendChild(el('option', { value: b, text: label }, []));
+                });
+
+                bucketSel.value = String(preferred[0] || names[0] || '');
+              } catch (e) {
+                bucketSel.innerHTML = '';
+                bucketSel.appendChild(el('option', { value: '', text: 'Failed to load buckets' }, []));
+              }
+            })();
+
+            await new Promise((resolve) => {
+              const mm = openModal({
+                title: 'Import from Supabase Storage',
+                body: wrap,
+                closeText: 'Close',
+                actions: [
+                  { text: 'Scan', className: 'btn', onClick: () => scanBtn.click() },
+                  { text: 'Import selected', className: 'btn primary', onClick: () => importSelectedBtn.click() }
+                ],
+                onBeforeClose: () => {
+                  resolve(true);
+                  return true;
+                }
+              });
+              setTimeout(() => bucketSel.focus(), 0);
+              void mm;
+            });
+          })().catch(showError);
+        });
+
         const m = openModal({
           title: 'Resource library',
           body,
           closeText: 'Close',
           actions: [
             { text: 'Add link', className: 'btn', onClick: () => addLinkBtn.click() },
-            { text: 'Add image/file', className: 'btn primary', onClick: () => addResBtn.click() }
+            { text: 'Add image/file', className: 'btn', onClick: () => addResBtn.click() },
+            { text: 'Import', className: 'btn', onClick: () => importBtn.click() },
+            { text: 'Upload', className: 'btn primary', onClick: () => uploadBtn.click() }
           ]
         });
 
@@ -2367,8 +2882,12 @@
         m.destroy = () => {
           try { if (autoSaveTimer) clearInterval(autoSaveTimer); } catch {}
           try { window.removeEventListener('h2s_crm_step_saved', onSavedEvent); } catch {}
+          try { if (state.activeStepModal === m) state.activeStepModal = null; } catch {}
           return origDestroy();
         };
+
+        // Allow other parts of the UI (e.g. delete button) to close this modal.
+        state.activeStepModal = m;
 
         // If there is a draft for this step, load it once on open.
         const draft = loadDraft(id);
@@ -2459,6 +2978,80 @@
           throw new Error(json.error || ('Request failed (' + resp.status + ')'));
         }
         return json;
+      }
+
+      function htmlToText(html){
+        try {
+          const div = document.createElement('div');
+          div.innerHTML = String(html || '');
+          return String(div.textContent || div.innerText || '').trim();
+        } catch {
+          return String(html || '').trim();
+        }
+      }
+
+      function textToBasicHtml(text){
+        const s = String(text || '');
+        const esc = s
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+        const body = esc
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => `<p>${line}</p>`)
+          .join('\n');
+        return `<!DOCTYPE html><html><body>${body || '<p></p>'}</body></html>`;
+      }
+
+      function renderLegacyEmailTemplateOptions(selectEl){
+        if (!selectEl) return;
+        const current = String(selectEl.value || '');
+        selectEl.innerHTML = '';
+
+        const st = state.legacyEmailTemplates;
+        const opt0 = document.createElement('option');
+        opt0.value = '';
+        opt0.textContent = st.loading
+          ? 'Loading legacy templates…'
+          : (st.loaded && st.templates.length === 0)
+            ? 'No legacy templates found'
+            : 'Select a legacy template…';
+        selectEl.appendChild(opt0);
+
+        (st.templates || []).forEach((t) => {
+          const id = t?.id != null ? String(t.id) : (t?.template_key ? String(t.template_key) : '');
+          if (!id) return;
+          const key = String(t?.template_key || t?.name || ('Template ' + id));
+          const subj = String(t?.subject || '').trim();
+          const label = subj ? (key + ' — ' + subj.slice(0, 80)) : key;
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = label;
+          selectEl.appendChild(opt);
+        });
+
+        if (current) selectEl.value = current;
+      }
+
+      async function ensureLegacyEmailTemplatesLoaded(){
+        const st = state.legacyEmailTemplates;
+        if (st.loaded || st.loading) return;
+        st.loading = true;
+        st.loadError = null;
+        try {
+          const resp = await apiGet('/api/legacy-email-templates?limit=200');
+          st.templates = Array.isArray(resp.templates) ? resp.templates : [];
+          st.loaded = true;
+        } catch (e) {
+          st.templates = [];
+          st.loaded = true;
+          st.loadError = String(e?.message || e || 'Failed to load legacy templates');
+        } finally {
+          st.loading = false;
+        }
       }
 
       async function dispatchDueNow(limit, windowSeconds){
@@ -2558,6 +3151,124 @@
         const d = new Date(iso);
         if (!Number.isFinite(d.getTime())) return '';
         return d.toLocaleString();
+      }
+
+      function insertAtCursor(inputEl, text){
+        try {
+          if (!inputEl || typeof inputEl.value !== 'string') return false;
+          const start = Number.isFinite(Number(inputEl.selectionStart)) ? inputEl.selectionStart : inputEl.value.length;
+          const end = Number.isFinite(Number(inputEl.selectionEnd)) ? inputEl.selectionEnd : inputEl.value.length;
+          const before = inputEl.value.slice(0, start);
+          const after = inputEl.value.slice(end);
+          inputEl.value = before + String(text || '') + after;
+          const nextPos = before.length + String(text || '').length;
+          try {
+            inputEl.selectionStart = nextPos;
+            inputEl.selectionEnd = nextPos;
+          } catch {}
+          try { inputEl.focus(); } catch {}
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function variableOptions(){
+        const base = [
+          { label: 'Name', token: '{name}' },
+          { label: 'First name', token: '{first_name}' },
+          { label: 'Last name', token: '{last_name}' },
+          { label: 'Full name', token: '{full_name}' },
+          { label: 'Email', token: '{email}' },
+          { label: 'Phone', token: '{phone}' },
+          { label: 'Base URL', token: '{base_url}' }
+        ];
+
+        const defs = Array.isArray(state.variableDefs) ? state.variableDefs : [];
+        const custom = defs
+          .map((d) => {
+            const key = String(d?.key || '').trim();
+            if (!key) return null;
+            const meaning = String(d?.meaning || '').trim();
+            const label = meaning ? (meaning + '  {' + key + '}') : (key + '  {' + key + '}');
+            return { label, token: '{' + key + '}' };
+          })
+          .filter(Boolean);
+
+        return base.concat(custom);
+      }
+
+      async function ensureVariableDefs(){
+        if (Array.isArray(state.variableDefs)) return;
+        try {
+          const data = await apiGet('/api/variable-defs');
+          state.variableDefs = Array.isArray(data?.defs) ? data.defs : [];
+          state.variableDefsLoadedAt = Date.now();
+        } catch {
+          state.variableDefs = [];
+          state.variableDefsLoadedAt = Date.now();
+        }
+      }
+
+      function makeVariableInsertSelect({ targets = [], placeholder = 'Insert variable…' } = {}){
+        const sel = document.createElement('select');
+        sel.className = 'select varInsertSelect';
+
+        const ph = document.createElement('option');
+        ph.value = '';
+        ph.textContent = placeholder;
+        sel.appendChild(ph);
+
+        variableOptions().forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.token;
+          opt.textContent = v.label + '  ' + v.token;
+          sel.appendChild(opt);
+        });
+
+        sel.addEventListener('change', () => {
+          const token = String(sel.value || '');
+          if (!token) return;
+
+          const active = document.activeElement;
+          const target = targets.find((t) => t && active === t) || targets.find(Boolean) || null;
+          if (target) insertAtCursor(target, token);
+          sel.value = '';
+
+          // Trigger existing draft/preview listeners.
+          try {
+            target && target.dispatchEvent(new Event('input', { bubbles: true }));
+          } catch {}
+        });
+
+        return sel;
+      }
+
+      function smsStatusLabel({ status, scheduled_at } = {}){
+        const s = String(status || '').toLowerCase();
+        if (s === 'sent' || s === 'delivered' || s === 'opened' || s === 'clicked') return 'Sent';
+        if (s === 'queued' || s === 'sending') return 'Queued';
+        if (s === 'failed' || s === 'undelivered') return 'Undelivered';
+        if (s === 'skipped' || isOverdue({ status: status || 'queued', scheduled_at })) return 'Try Again';
+        return s ? (s.charAt(0).toUpperCase() + s.slice(1)) : '';
+      }
+
+      function smsMetaText(m, dir){
+        const when = m?.created_at ? formatIso(m.created_at) : '';
+        const sched = m?.scheduled_at ? formatIso(m.scheduled_at) : '';
+        const label = dir === 'in' ? 'Received' : smsStatusLabel(m);
+
+        if (dir === 'in') return [label, when].filter(Boolean).join(' • ');
+
+        if (label === 'Queued') {
+          return ['Queued', sched || when].filter(Boolean).join(' • ');
+        }
+
+        if (label === 'Try Again') {
+          return ['Try Again', sched ? ('was ' + sched) : when].filter(Boolean).join(' • ');
+        }
+
+        return [label, when || sched].filter(Boolean).join(' • ');
       }
 
       function isoToMs(iso){
@@ -2784,7 +3495,6 @@
 
         if (!state.contacts.length) {
           dom.campaignList.appendChild(el('div', { class: 'empty', text: 'No contacts found' }));
-          return;
         }
 
         state.contacts.forEach((c) => {
@@ -2802,6 +3512,26 @@
           card.addEventListener('click', () => selectContact(c.contact_id));
           dom.campaignList.appendChild(card);
         });
+
+        // Unmapped inbound inbox (numbers that are texting us but don't have a CRM contact yet).
+        const threads = Array.isArray(state.unmappedSmsThreads) ? state.unmappedSmsThreads : [];
+        if (threads.length) {
+          dom.campaignList.appendChild(el('div', { class: 'divider' }));
+          dom.campaignList.appendChild(el('div', { class: 'muted', text: 'Unmapped numbers' }));
+          threads.slice(0, 30).forEach((t) => {
+            const phone = String(t.phone_e164 || t.phone_digits || '').trim();
+            const selected = String(state.selectedUnmappedPhone || '') === String(t.phone_digits || '');
+            const title = el('div', { class: 'cardTitle', text: phone || 'Unknown number' });
+            const meta = el('div', { class: 'cardMeta' }, [
+              el('span', { class: 'chip', text: 'INBOUND' }),
+              el('span', { class: 'muted', text: t.last_received_at ? ('Last ' + formatIso(t.last_received_at)) : '' })
+            ]);
+            const preview = el('div', { class: 'muted', text: String(t.last_text || '').slice(0, 120) });
+            const card = el('div', { class: 'card' + (selected ? ' selected' : '') }, [title, meta, preview]);
+            card.addEventListener('click', () => selectUnmappedPhone(String(t.phone_digits || '')));
+            dom.campaignList.appendChild(card);
+          });
+        }
       }
 
       function renderCampaignList(){
@@ -2999,9 +3729,122 @@
         return el('span', { class: 'chip', text: s ? s.toUpperCase() : 'UNKNOWN' });
       }
 
+      function isNearBottom(scroller, thresholdPx = 80){
+        try {
+          if (!scroller) return true;
+          const maxScrollTop = Math.max(0, Number(scroller.scrollHeight || 0) - Number(scroller.clientHeight || 0));
+          const cur = Number(scroller.scrollTop || 0);
+          return (maxScrollTop - cur) <= Number(thresholdPx || 0);
+        } catch {
+          return true;
+        }
+      }
+
+      function captureContactThreadScroll(contactId){
+        const id = String(contactId || '').trim();
+        if (!id) return;
+        if (!state.threadScrollByContactId || typeof state.threadScrollByContactId !== 'object') state.threadScrollByContactId = {};
+
+        const prev = (state.threadScrollByContactId[id] && typeof state.threadScrollByContactId[id] === 'object')
+          ? state.threadScrollByContactId[id]
+          : {};
+        const next = { ...prev };
+
+        const sms = dom.timeline ? dom.timeline.querySelector('.smsThread') : null;
+        if (sms) {
+          next.sms = { scrollTop: Number(sms.scrollTop || 0), nearBottom: isNearBottom(sms) };
+        }
+        const email = dom.timeline ? dom.timeline.querySelector('.emailThread') : null;
+        if (email) {
+          next.email = { scrollTop: Number(email.scrollTop || 0), nearBottom: isNearBottom(email) };
+        }
+
+        state.threadScrollByContactId[id] = next;
+      }
+
       function renderContactsTimeline(){
+        // Preserve reading position between polling refreshes.
+        if (state.selectedContactId) captureContactThreadScroll(state.selectedContactId);
+        if (state.selectedUnmappedPhone) captureContactThreadScroll('unmapped:' + String(state.selectedUnmappedPhone));
         dom.timeline.innerHTML = '';
         renderRightPanel();
+
+        // Unmapped inbox view
+        if (!state.selectedContactId && state.selectedUnmappedPhone) {
+          const t = state.unmappedThreadDetail;
+          const digits = String(state.selectedUnmappedPhone || '').trim();
+          const title = (t && t.phone_e164_candidates && t.phone_e164_candidates[0])
+            ? String(t.phone_e164_candidates[0])
+            : (digits ? ('+' + digits) : 'Unknown number');
+
+          dom.timelineHeader.textContent = title;
+
+          const card = el('div', { class: 'card' }, []);
+          card.appendChild(
+            el('div', { class: 'previewHeader' }, [
+              el('div', { class: 'cardTitle', text: 'SMS (unmapped)' }),
+              el('span', { class: 'chip warn', text: 'UNMAPPED' })
+            ])
+          );
+
+          const toolbar = el('div', { class: 'toolbar', style: 'margin-top:8px; gap:8px; justify-content:space-between; flex-wrap:wrap' }, []);
+          const hint = el('span', { class: 'muted', text: 'Inbound messages from this number are logged, but not attached to a contact yet.' });
+          const btnCreate = el('button', { class: 'btn primary', type: 'button', text: 'Create contact' });
+          btnCreate.addEventListener('click', async () => {
+            const newId = await openCreateContactFromPhoneModal(digits);
+            if (newId) {
+              await loadContacts(String(dom.search.value || '').trim());
+              await selectContact(String(newId));
+            }
+          });
+          toolbar.appendChild(hint);
+          toolbar.appendChild(btnCreate);
+          card.appendChild(toolbar);
+
+          const wrap = el('div', { class: 'smsThread' }, []);
+          const msgs = Array.isArray(t?.messages) ? t.messages : [];
+          if (!msgs.length) {
+            wrap.appendChild(el('div', { class: 'empty', text: 'No inbound SMS found yet for this number.' }));
+          }
+
+          msgs.forEach((m) => {
+            const dir = String(m.direction || 'in');
+            const status = String(m.status || '').toLowerCase();
+
+            const row = el('div', { class: 'smsRow ' + (dir === 'in' ? 'in' : 'out') }, []);
+            const bubble = el('div', { class: 'smsBubble' }, []);
+            bubble.textContent = String(m.text_body || '').trim() || '(No body)';
+            if (status === 'failed' || status === 'skipped' || isOverdue(m)) bubble.className += ' failed';
+            else if (status === 'queued' || status === 'sending') bubble.className += ' queued';
+
+            const meta = el('div', { class: 'smsMeta', text: smsMetaText(m, dir) }, []);
+            if (m.last_error) meta.title = String(m.last_error);
+
+            row.appendChild(el('div', null, [bubble, meta]));
+            wrap.appendChild(row);
+          });
+
+          card.appendChild(wrap);
+
+          // Keep reader position on refresh.
+          try {
+            const key = 'unmapped:' + String(state.selectedUnmappedPhone);
+            const forceBottom = !!(state.timelineRenderOpts && state.timelineRenderOpts.scrollToBottom);
+            const saved = key && state.threadScrollByContactId && state.threadScrollByContactId[key]
+              ? state.threadScrollByContactId[key].sms
+              : null;
+
+            requestAnimationFrame(() => {
+              try {
+                if (forceBottom || !saved || saved.nearBottom) wrap.scrollTop = wrap.scrollHeight;
+                else wrap.scrollTop = Math.min(Number(saved.scrollTop || 0), wrap.scrollHeight);
+              } catch {}
+            });
+          } catch {}
+
+          dom.timeline.appendChild(card);
+          return;
+        }
 
         const detail = state.contactDetail;
         if (!state.selectedContactId || !detail || !detail.contact) {
@@ -3065,9 +3908,12 @@
         function renderSmsThread(threadMsgs){
           const card = el('div', { class: 'card' }, []);
           const isDemo = (threadMsgs || []).some((m) => m && m.__demo);
+          const headerRight = el('div', { class: 'row', style: 'justify-content:flex-end; gap:8px; flex-wrap:wrap' }, [
+            el('span', { class: 'chip', text: (isDemo ? 'DEMO' : 'THREAD') })
+          ]);
           const header = el('div', { class: 'previewHeader' }, [
             el('div', { class: 'cardTitle', text: 'SMS' }),
-            el('span', { class: 'chip', text: (isDemo ? 'DEMO' : 'THREAD') })
+            headerRight
           ]);
           card.appendChild(header);
 
@@ -3116,41 +3962,17 @@
           threadMsgs.forEach((m) => {
             const dir = String(m.direction || 'out');
             const status = String(m.status || '').toLowerCase();
-            const events = byOutbox.get(String(m.outbox_id || '')) || [];
-            const lastTwilio = events
-              .filter((e) => String(e.provider || '').toLowerCase() === 'twilio')
-              .slice()
-              .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
-              .slice(-1)[0];
-            const twilioStatus = lastTwilio?.provider_payload?.status ? String(lastTwilio.provider_payload.status) : '';
 
             const row = el('div', { class: 'smsRow ' + (dir === 'in' ? 'in' : 'out') }, []);
             const bubble = el('div', { class: 'smsBubble' }, []);
 
             const text = String(m.text_body || '').trim() || '(No body)';
             bubble.textContent = text;
-            if (status === 'failed' || status === 'skipped') bubble.className += ' failed';
+            if (status === 'failed' || status === 'skipped' || (!m.__demo && isOverdue(m))) bubble.className += ' failed';
             else if (status === 'queued' || status === 'sending') bubble.className += ' queued';
 
-            const metaParts = [];
-            if (m.created_at) metaParts.push(formatIso(m.created_at));
-            if (!m.__demo && m.scheduled_at) {
-              if (isOverdue(m)) metaParts.push('OVERDUE (was ' + formatIso(m.scheduled_at) + ')');
-              else {
-                const prefix = String(status) === 'queued' ? 'will send ' : 'scheduled ';
-                metaParts.push(prefix + formatIso(m.scheduled_at));
-              }
-            }
-            if (!m.__demo && dir === 'out' && m.to_phone_e164) metaParts.push('to ' + String(m.to_phone_e164));
-            if (!m.__demo && status) metaParts.push(status);
-            if (!m.__demo && m.provider) metaParts.push(String(m.provider));
-            if (!m.__demo && String(m.provider || '').toLowerCase() === 'twilio' && twilioStatus) {
-              metaParts.push('twilio:' + twilioStatus);
-            }
-            if (!m.__demo && m.provider_message_id) metaParts.push('sid ' + String(m.provider_message_id));
-            if (!m.__demo && m.last_error) metaParts.push('error: ' + String(m.last_error));
-            if (!m.__demo && m.attempts != null) metaParts.push('attempts ' + String(m.attempts));
-            const meta = el('div', { class: 'smsMeta', text: metaParts.join(' • ') }, []);
+            const meta = el('div', { class: 'smsMeta', text: smsMetaText(m, dir) }, []);
+            if (!m.__demo && m.last_error) meta.title = String(m.last_error);
 
             const colChildren = [bubble, meta];
             if (!m.__demo && (status === 'failed' || isOverdue(m)) && m.outbox_id) {
@@ -3186,6 +4008,113 @@
           });
 
           card.appendChild(wrap);
+
+          const contact = detail?.contact || null;
+          const canText = !!String(contact?.phone_e164 || '').trim() && contact?.sms_opt_out !== true;
+          const composer = el('div', { class: 'smsComposer' }, []);
+          const smsInput = el('textarea', {
+            class: 'smsComposerInput',
+            placeholder: !String(contact?.phone_e164 || '').trim()
+              ? 'Add a phone number to send SMS'
+              : (contact?.sms_opt_out ? 'SMS disabled (opted out)' : 'Message…'),
+            rows: 2
+          });
+
+          const contactId = contact?.contact_id ? String(contact.contact_id) : '';
+          if (contactId) {
+            const existing = state.draftsByContactId && typeof state.draftsByContactId === 'object'
+              ? String(state.draftsByContactId[contactId] || '')
+              : '';
+            if (existing && !smsInput.value) smsInput.value = existing;
+          }
+
+          smsInput.disabled = !canText;
+          const varSel = makeVariableInsertSelect({ targets: [smsInput] });
+          // Keep variable picker out of the composer so it can't overlap the input.
+          try { headerRight.insertBefore(varSel, headerRight.firstChild); } catch {}
+          const sendBtn = el('button', { class: 'btn primary smsSendBtn', type: 'button', text: 'Send' });
+          sendBtn.disabled = !canText;
+
+          function setDraft(value) {
+            if (!contactId) return;
+            if (!state.draftsByContactId || typeof state.draftsByContactId !== 'object') state.draftsByContactId = {};
+            state.draftsByContactId[contactId] = String(value || '');
+          }
+
+          async function sendSmsNow(){
+            const text = String(smsInput.value || '').trim();
+            if (!text) return toast('Type a message', 'warn');
+            if (!contact?.contact_id) return toast('Missing contact', 'warn');
+            sendBtn.disabled = true;
+            smsInput.disabled = true;
+            state.isComposingMessage = true;
+            try {
+              const resp = await apiJson('/api/manual-message', 'POST', {
+                contact_id: String(contact.contact_id),
+                channel: 'sms',
+                text_body: text
+              });
+              if (!resp?.ok) throw new Error(resp?.error || 'Send failed');
+              smsInput.value = '';
+              setDraft('');
+              toast('SMS sent', 'ok');
+              await loadContactDetail(String(contact.contact_id), { force: true, scrollToBottom: true });
+
+              // iMessage feel: snap back to bottom after sending.
+              try { wrap.scrollTop = wrap.scrollHeight; } catch {}
+            } catch (e) {
+              toast('Send failed: ' + String(e?.message || e), 'warn');
+            } finally {
+              sendBtn.disabled = !canText;
+              smsInput.disabled = !canText;
+              state.isComposingMessage = false;
+              try { smsInput.focus(); } catch {}
+            }
+          }
+
+          sendBtn.addEventListener('click', sendSmsNow);
+          smsInput.addEventListener('keydown', (ev) => {
+            // Enter to send, Shift+Enter for newline.
+            if (ev.key === 'Enter' && !ev.shiftKey) {
+              ev.preventDefault();
+              if (!sendBtn.disabled) sendSmsNow();
+            }
+          });
+
+          smsInput.addEventListener('focus', () => {
+            state.isComposingMessage = true;
+          });
+          smsInput.addEventListener('blur', () => {
+            // If there is a draft, keep it; but allow polling again.
+            state.isComposingMessage = false;
+          });
+          smsInput.addEventListener('input', () => {
+            state.isComposingMessage = true;
+            setDraft(smsInput.value);
+          });
+
+          composer.appendChild(smsInput);
+          composer.appendChild(sendBtn);
+          card.appendChild(composer);
+
+          // Keep reader position on refresh. Auto-scroll only if already near bottom or after sending.
+          try {
+            const contactIdForScroll = contact?.contact_id ? String(contact.contact_id) : '';
+            const forceBottom = !!(state.timelineRenderOpts && state.timelineRenderOpts.scrollToBottom);
+            const saved = contactIdForScroll && state.threadScrollByContactId && state.threadScrollByContactId[contactIdForScroll]
+              ? state.threadScrollByContactId[contactIdForScroll].sms
+              : null;
+
+            requestAnimationFrame(() => {
+              try {
+                if (forceBottom || !saved || saved.nearBottom) {
+                  wrap.scrollTop = wrap.scrollHeight;
+                } else {
+                  wrap.scrollTop = Math.min(Number(saved.scrollTop || 0), wrap.scrollHeight);
+                }
+              } catch {}
+            });
+          } catch {}
           dom.timeline.appendChild(card);
         }
 
@@ -3197,18 +4126,110 @@
           ]);
           card.appendChild(header);
 
+          const contact = detail?.contact || null;
+          const canEmail = !!String(contact?.email || '').trim() && contact?.email_unsubscribed !== true;
+          const composer = el('div', { class: 'toolbar emailComposer', style: 'align-items:flex-end; gap:8px; flex-wrap:wrap' }, []);
+          const subj = el('input', {
+            class: 'input',
+            type: 'text',
+            placeholder: !String(contact?.email || '').trim()
+              ? 'Add an email to send'
+              : (contact?.email_unsubscribed ? 'Email disabled (unsubscribed)' : 'Subject'),
+            style: 'flex:1; min-width:240px'
+          });
+          const body = el('textarea', {
+            class: 'input',
+            placeholder: canEmail ? 'Type an email…' : 'Email not available',
+            style: 'min-height:96px; flex:1; min-width:240px; resize:vertical;'
+          });
+
+          const contactId = contact?.contact_id ? String(contact.contact_id) : '';
+          function setEmailDraft(next) {
+            if (!contactId) return;
+            if (!state.emailDraftsByContactId || typeof state.emailDraftsByContactId !== 'object') state.emailDraftsByContactId = {};
+            state.emailDraftsByContactId[contactId] = {
+              subject: String(next?.subject || ''),
+              body: String(next?.body || '')
+            };
+          }
+
+          if (contactId) {
+            const existing = state.emailDraftsByContactId && typeof state.emailDraftsByContactId === 'object'
+              ? state.emailDraftsByContactId[contactId]
+              : null;
+            if (existing && typeof existing === 'object') {
+              if (!subj.value && existing.subject) subj.value = String(existing.subject);
+              if (!body.value && existing.body) body.value = String(existing.body);
+            }
+          }
+          subj.disabled = !canEmail;
+          body.disabled = !canEmail;
+          const varSel = makeVariableInsertSelect({ targets: [subj, body], placeholder: 'Insert variable…' });
+          const sendBtn = el('button', { class: 'btn primary', type: 'button', text: 'Send' });
+          sendBtn.disabled = !canEmail;
+          sendBtn.addEventListener('click', async () => {
+            const subject = String(subj.value || '').trim();
+            const text = String(body.value || '').trim();
+            if (!subject) return toast('Add a subject', 'warn');
+            if (!text) return toast('Type an email body', 'warn');
+            sendBtn.disabled = true;
+            subj.disabled = true;
+            body.disabled = true;
+            state.isComposingMessage = true;
+            try {
+              const resp = await apiJson('/api/manual-message', 'POST', {
+                contact_id: String(contact.contact_id),
+                channel: 'email',
+                subject,
+                text_body: text
+              });
+              if (!resp?.ok) throw new Error(resp?.error || 'Send failed');
+              subj.value = '';
+              body.value = '';
+              setEmailDraft({ subject: '', body: '' });
+              toast('Email sent', 'ok');
+              await loadContactDetail(String(contact.contact_id), { force: true, scrollToBottom: true });
+            } catch (e) {
+              toast('Send failed: ' + String(e?.message || e), 'warn');
+            } finally {
+              sendBtn.disabled = !canEmail;
+              subj.disabled = !canEmail;
+              body.disabled = !canEmail;
+              state.isComposingMessage = false;
+            }
+          });
+
+          subj.addEventListener('focus', () => { state.isComposingMessage = true; });
+          body.addEventListener('focus', () => { state.isComposingMessage = true; });
+          subj.addEventListener('blur', () => { state.isComposingMessage = false; });
+          body.addEventListener('blur', () => { state.isComposingMessage = false; });
+
+          subj.addEventListener('input', () => {
+            state.isComposingMessage = true;
+            setEmailDraft({ subject: subj.value, body: body.value });
+          });
+          body.addEventListener('input', () => {
+            state.isComposingMessage = true;
+            setEmailDraft({ subject: subj.value, body: body.value });
+          });
+          composer.appendChild(subj);
+          composer.appendChild(body);
+          composer.appendChild(varSel);
+          composer.appendChild(sendBtn);
           const thread = el('div', { class: 'emailThread' }, []);
 
           if (!emailMsgs.length) {
             thread.appendChild(el('div', { class: 'empty', text: 'No email messages yet for this contact.' }));
             card.appendChild(thread);
+            card.appendChild(composer);
             dom.timeline.appendChild(card);
             return;
           }
 
           emailMsgs.forEach((m) => {
+            const dir = String(m.direction || (m.from_email ? 'in' : 'out'));
             const status = String(m.status || '').toLowerCase();
-            const item = el('div', { class: 'emailItem' + (status === 'failed' ? ' failed' : '') }, []);
+            const item = el('div', { class: 'emailItem' + (dir === 'in' ? ' inbound' : '') + (status === 'failed' ? ' failed' : '') }, []);
 
             const left = el('div', null, []);
             const subj = String(m.subject || '').trim() || '(No subject)';
@@ -3220,6 +4241,13 @@
 
             const metaParts = [];
             if (m.created_at) metaParts.push(formatIso(m.created_at));
+            if (dir === 'in') {
+              metaParts.push('inbound');
+              if (m.from_email) metaParts.push('from ' + String(m.from_email));
+              if (m.to_email) metaParts.push('to ' + String(m.to_email));
+            } else {
+              if (m.to_email) metaParts.push('to ' + String(m.to_email));
+            }
             if (m.scheduled_at) {
               if (isOverdue(m)) metaParts.push('OVERDUE (was ' + formatIso(m.scheduled_at) + ')');
               else {
@@ -3269,6 +4297,26 @@
           });
 
           card.appendChild(thread);
+          card.appendChild(composer);
+
+          // Keep reader position on refresh. Auto-scroll only if already near bottom or after sending.
+          try {
+            const contactIdForScroll = contact?.contact_id ? String(contact.contact_id) : '';
+            const forceBottom = !!(state.timelineRenderOpts && state.timelineRenderOpts.scrollToBottom);
+            const saved = contactIdForScroll && state.threadScrollByContactId && state.threadScrollByContactId[contactIdForScroll]
+              ? state.threadScrollByContactId[contactIdForScroll].email
+              : null;
+
+            requestAnimationFrame(() => {
+              try {
+                if (forceBottom || !saved || saved.nearBottom) {
+                  thread.scrollTop = thread.scrollHeight;
+                } else {
+                  thread.scrollTop = Math.min(Number(saved.scrollTop || 0), thread.scrollHeight);
+                }
+              } catch {}
+            });
+          } catch {}
           dom.timeline.appendChild(card);
         }
 
@@ -3281,7 +4329,10 @@
 
         // DB returns newest-first; render thread oldest-first.
         if (smsMsgs.length) {
-          const ordered = smsMsgs.slice().reverse().map((m) => ({ ...m, direction: 'out' }));
+          const ordered = smsMsgs
+            .slice()
+            .reverse()
+            .map((m) => ({ ...m, direction: m && m.direction ? String(m.direction) : 'out' }));
           renderSmsThread(ordered);
         } else {
           if (shouldShowDemoSmsThread(detail.contact)) {
@@ -3941,6 +4992,203 @@
         tagWrap.appendChild(dl);
         stack.appendChild(tagWrap);
 
+        // Variables (global definitions + per-contact values)
+        const attrs = c.attributes && typeof c.attributes === 'object' ? c.attributes : {};
+        const customVarsRaw = attrs.custom_vars && typeof attrs.custom_vars === 'object' ? attrs.custom_vars : {};
+
+        const varsCard = el('div', { class: 'card' }, []);
+        varsCard.appendChild(el('div', { class: 'cardTitle', text: 'Variables' }));
+        varsCard.appendChild(el('div', { class: 'help', text: 'Define variables once (key + meaning). Then set a value per contact. Use in messages like {first_name}.' }));
+
+        if (!Array.isArray(state.variableDefs)) {
+          varsCard.appendChild(el('div', { class: 'help', text: 'Loading variables…' }));
+          ensureVariableDefs().then(() => renderRightPanel()).catch(() => {});
+        } else {
+          const defs = state.variableDefs;
+          const defKeys = defs.map((d) => String(d?.key || '').trim()).filter(Boolean);
+
+          function renderVarRow(key, meaning){
+            const row = el('div', { class: 'varEditorRow' }, []);
+            row.style.alignItems = 'center';
+
+            const keyBox = el('div', { class: 'help varKeyBox', text: String(key) + '  {' + String(key) + '}' });
+
+            const meaningBox = el('div', { class: 'muted varMeaningBox', text: meaning ? String(meaning) : '—' });
+
+            const valInput = el('input', { class: 'input varValueInput', type: 'text', placeholder: 'Value for this contact' });
+            valInput.value = customVarsRaw[key] == null ? '' : String(customVarsRaw[key]);
+
+            const saveBtn = el('button', { class: 'btn primary small', type: 'button', text: 'Save' });
+            const clearBtn = el('button', { class: 'btn small', type: 'button', text: 'Clear' });
+            const editBtn = el('button', { class: 'btn small', type: 'button', text: 'Edit meaning' });
+            const delDefBtn = el('button', { class: 'btn warn small', type: 'button', text: 'Delete var' });
+
+            saveBtn.addEventListener('click', async () => {
+              saveBtn.disabled = true;
+              try {
+                const resp = await apiJson('/api/contact-variables', 'POST', {
+                  contact_id: String(c.contact_id),
+                  key: String(key),
+                  value: String(valInput.value || '')
+                });
+                c.attributes = c.attributes && typeof c.attributes === 'object' ? c.attributes : {};
+                c.attributes.custom_vars = resp.custom_vars || {};
+                toast('Saved', 'ok');
+              } catch (e) {
+                showError(e);
+              } finally {
+                saveBtn.disabled = false;
+              }
+            });
+
+            clearBtn.addEventListener('click', async () => {
+              clearBtn.disabled = true;
+              try {
+                const resp = await apiJson('/api/contact-variables', 'DELETE', {
+                  contact_id: String(c.contact_id),
+                  key: String(key)
+                });
+                c.attributes = c.attributes && typeof c.attributes === 'object' ? c.attributes : {};
+                c.attributes.custom_vars = resp.custom_vars || {};
+                toast('Cleared', 'ok');
+                valInput.value = '';
+              } catch (e) {
+                showError(e);
+              } finally {
+                clearBtn.disabled = false;
+              }
+            });
+
+            editBtn.addEventListener('click', async () => {
+              const next = window.prompt('Meaning for ' + String(key) + ':', String(meaning || ''));
+              if (next == null) return;
+              editBtn.disabled = true;
+              try {
+                await apiJson('/api/variable-defs', 'POST', { key: String(key), meaning: String(next || '') });
+                state.variableDefs = null;
+                await ensureVariableDefs();
+                toast('Meaning saved', 'ok');
+                renderRightPanel();
+              } catch (e) {
+                showError(e);
+              } finally {
+                editBtn.disabled = false;
+              }
+            });
+
+            delDefBtn.addEventListener('click', async () => {
+              const ok = window.confirm('Delete variable definition {' + String(key) + '} for everyone?');
+              if (!ok) return;
+              delDefBtn.disabled = true;
+              try {
+                await apiJson('/api/variable-defs', 'DELETE', { key: String(key) });
+                state.variableDefs = null;
+                await ensureVariableDefs();
+                toast('Variable deleted', 'ok');
+                renderRightPanel();
+              } catch (e) {
+                showError(e);
+              } finally {
+                delDefBtn.disabled = false;
+              }
+            });
+
+            row.appendChild(keyBox);
+            row.appendChild(meaningBox);
+            row.appendChild(valInput);
+            row.appendChild(saveBtn);
+            row.appendChild(clearBtn);
+            row.appendChild(editBtn);
+            row.appendChild(delDefBtn);
+            return row;
+          }
+
+          if (!defs.length) {
+            varsCard.appendChild(el('div', { class: 'help', text: 'No variables defined yet. Add one below.' }));
+          } else {
+            defs.slice(0, 100).forEach((d) => {
+              const key = String(d?.key || '').trim();
+              if (!key) return;
+              const meaning = String(d?.meaning || '').trim();
+              varsCard.appendChild(renderVarRow(key, meaning));
+            });
+          }
+
+          // Show any contact variables that don't have a global definition yet.
+          const extraKeys = Object.keys(customVarsRaw || {}).filter((k) => !defKeys.includes(String(k)));
+          if (extraKeys.length) {
+            varsCard.appendChild(el('div', { class: 'dividerLine' }));
+            varsCard.appendChild(el('div', { class: 'help', text: 'Other variables on this contact (not defined globally yet):' }));
+            extraKeys.slice(0, 30).sort().forEach((k) => {
+              varsCard.appendChild(renderVarRow(String(k), ''));
+            });
+          }
+
+          varsCard.appendChild(el('div', { class: 'dividerLine' }));
+          varsCard.appendChild(el('div', { class: 'help', text: 'Add a new variable definition (available for all contacts):' }));
+
+          const addDefRow = el('div', { class: 'varEditorRow' }, []);
+          const keyInput = el('input', { class: 'input', type: 'text', placeholder: 'Key (e.g. project_type)' });
+          keyInput.style.minWidth = '170px';
+          keyInput.style.flex = '0 0 auto';
+          const meaningInput = el('input', { class: 'input', type: 'text', placeholder: 'Meaning (shown in dropdown)' });
+          const valueInput = el('input', { class: 'input varValueInput', type: 'text', placeholder: 'Value for this contact (optional)' });
+          const addBtn = el('button', { class: 'btn primary small', type: 'button', text: 'Create' });
+
+          async function addDef(){
+            const kRaw = String(keyInput.value || '').trim();
+            const mRaw = String(meaningInput.value || '').trim();
+            const vRaw = String(valueInput.value || '');
+            if (!kRaw) return toast('Enter a key', 'warn');
+            addBtn.disabled = true;
+            try {
+              const resp = await apiJson('/api/variable-defs', 'POST', { key: kRaw, meaning: mRaw });
+              const savedKey = String(resp?.def?.key || resp?.key || '').trim();
+              state.variableDefs = null;
+              await ensureVariableDefs();
+
+              if (savedKey && String(vRaw || '').trim() !== '') {
+                const r2 = await apiJson('/api/contact-variables', 'POST', {
+                  contact_id: String(c.contact_id),
+                  key: savedKey,
+                  value: vRaw
+                });
+                c.attributes = c.attributes && typeof c.attributes === 'object' ? c.attributes : {};
+                c.attributes.custom_vars = r2.custom_vars || {};
+              }
+
+              keyInput.value = '';
+              meaningInput.value = '';
+              valueInput.value = '';
+              toast('Variable created' + (savedKey ? (': {' + savedKey + '}') : ''), 'ok');
+              renderRightPanel();
+            } catch (e) {
+              showError(e);
+            } finally {
+              addBtn.disabled = false;
+            }
+          }
+
+          addBtn.addEventListener('click', addDef);
+          keyInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); addDef(); }
+          });
+          meaningInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); addDef(); }
+          });
+          valueInput.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); addDef(); }
+          });
+
+          addDefRow.appendChild(keyInput);
+          addDefRow.appendChild(meaningInput);
+          addDefRow.appendChild(valueInput);
+          addDefRow.appendChild(addBtn);
+          varsCard.appendChild(addDefRow);
+        }
+
+        stack.appendChild(varsCard);
+
         const journeys = el('div', { class: 'card' }, []);
         journeys.appendChild(el('div', { class: 'cardTitle', text: 'Journeys' }));
         journeys.appendChild(el('div', { class: 'help', text: 'Manually enroll this contact and queue step 1 (useful for instant steps).' }));
@@ -4457,6 +5705,8 @@
 
         function renderTriggerRows(){
           triggerList.innerHTML = '';
+          // Tag triggers need tag list.
+          ensureAllTags().catch(() => {});
           const arr = Array.isArray(state.campaignEditor.triggers) ? state.campaignEditor.triggers : [];
           if (!arr.length) {
             triggerList.appendChild(el('div', { class: 'empty', text: 'No triggers yet. Add a trigger so it’s obvious when this campaign fires.' }));
@@ -4465,16 +5715,48 @@
 
           arr.forEach((t, idx) => {
             const card = el('div', { class: 'card' }, []);
-            const src = el('input', { class: 'input', type: 'text', placeholder: 'Frontend/source (e.g. bundles, admin_portal, website)' });
-            src.value = String(t.source || '').trim();
-            src.addEventListener('input', () => {
-              state.campaignEditor.triggers[idx] = { ...state.campaignEditor.triggers[idx], source: src.value };
+            const currentEvent = String(t.event_type || '').trim();
+
+            const evtSel = document.createElement('select');
+            evtSel.className = 'select';
+            ;[
+              { value: '', label: 'Select event…' },
+              { value: 'lead_captured', label: 'Lead captured' },
+              { value: 'tag_added', label: 'Tag added' },
+              { value: '__custom__', label: 'Custom…' }
+            ].forEach((o) => {
+              const opt = document.createElement('option');
+              opt.value = o.value;
+              opt.textContent = o.label;
+              evtSel.appendChild(opt);
             });
 
-            const evt = el('input', { class: 'input', type: 'text', placeholder: 'Event type (e.g. lead_captured, quote_accepted, experience_started:xyz)' });
-            evt.value = String(t.event_type || '').trim();
-            evt.addEventListener('input', () => {
-              state.campaignEditor.triggers[idx] = { ...state.campaignEditor.triggers[idx], event_type: evt.value };
+            const isKnown = ['lead_captured', 'tag_added'].includes(currentEvent);
+            evtSel.value = currentEvent ? (isKnown ? currentEvent : '__custom__') : '';
+            evtSel.addEventListener('change', () => {
+              const cur = state.campaignEditor.triggers[idx];
+              const nextEvt = evtSel.value === '__custom__' ? String(cur.event_type || '').trim() : evtSel.value;
+              state.campaignEditor.triggers[idx] = { ...cur, event_type: nextEvt };
+              renderTriggerRows();
+            });
+
+            const evtCustom = el('input', { class: 'input', type: 'text', placeholder: 'Event type (e.g. quote_created, appointment_booked)' });
+            evtCustom.value = isKnown ? '' : currentEvent;
+            evtCustom.style.display = evtSel.value === '__custom__' ? '' : 'none';
+            evtCustom.addEventListener('input', () => {
+              const cur = state.campaignEditor.triggers[idx];
+              state.campaignEditor.triggers[idx] = { ...cur, event_type: evtCustom.value };
+            });
+
+            const src = el('input', { class: 'input', type: 'text', placeholder: 'Source (optional). Leave blank to match from anywhere.' });
+            src.value = String(t.source || '').trim();
+            // For tag triggers, leave source blank so ANY tag add enrolls.
+            if (String(currentEvent).trim() === 'tag_added' && src.value) {
+              src.value = '';
+              state.campaignEditor.triggers[idx] = { ...state.campaignEditor.triggers[idx], source: '' };
+            }
+            src.addEventListener('input', () => {
+              state.campaignEditor.triggers[idx] = { ...state.campaignEditor.triggers[idx], source: src.value };
             });
 
             const conditions = (t.conditions && typeof t.conditions === 'object')
@@ -4504,6 +5786,32 @@
               state.campaignEditor.triggers[idx] = { ...cur, conditions: { ...c, tag_key: tagKey.value } };
             });
 
+            // Friendly tag dropdown for tag_added triggers.
+            const tagSel = document.createElement('select');
+            tagSel.className = 'select';
+            tagSel.style.display = String(currentEvent).trim() === 'tag_added' ? '' : 'none';
+            const emptyOpt = document.createElement('option');
+            emptyOpt.value = '';
+            emptyOpt.textContent = 'Select tag…';
+            tagSel.appendChild(emptyOpt);
+            const tags = Array.isArray(state.allTags) ? state.allTags.slice() : [];
+            tags
+              .slice()
+              .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+              .forEach((tg) => {
+                const opt = document.createElement('option');
+                opt.value = String(tg.unique_key || '').trim();
+                opt.textContent = String(tg.name || tg.unique_key || 'Tag');
+                tagSel.appendChild(opt);
+              });
+            tagSel.value = String(tagKey.value || '').trim();
+            tagSel.addEventListener('change', () => {
+              const cur = state.campaignEditor.triggers[idx];
+              const c = (cur.conditions && typeof cur.conditions === 'object') ? cur.conditions : ((cur.match && typeof cur.match === 'object') ? cur.match : {});
+              state.campaignEditor.triggers[idx] = { ...cur, conditions: { ...c, tag_key: tagSel.value } };
+              renderTriggerRows();
+            });
+
             const startSel = document.createElement('select');
             startSel.className = 'select';
             stepOptions().forEach((o) => {
@@ -4523,11 +5831,16 @@
               renderTriggerRows();
             });
 
-            card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Frontend/source' }), src]));
-            card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Event type' }), evt]));
+            card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Event type' }), evtSel, evtCustom]));
+            card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Source (optional)' }), src]));
             card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Intake table (optional)' }), intakeTable]));
             card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Intake form (optional)' }), intakeForm]));
-            card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Tag key (optional)' }), tagKey]));
+            card.appendChild(el('div', null, [
+              el('label', { class: 'label', text: 'Tag (for tag-added triggers)' }),
+              tagSel,
+              el('div', { class: 'help', text: String(currentEvent).trim() === 'tag_added' ? 'This campaign enrolls whenever this tag is added to a contact.' : '' }),
+              tagKey
+            ]));
             card.appendChild(el('div', null, [el('label', { class: 'label', text: 'Start step' }), startSel]));
             card.appendChild(el('div', { class: 'toolbar' }, [removeBtn]));
             card.appendChild(el('div', { class: 'help', text: triggerSummary(state.campaignEditor.triggers[idx]) }));
@@ -4801,6 +6114,147 @@
         dom.stepDetails.appendChild(channelRow);
 
         if (state.editor.channel === 'email') {
+          // Legacy email templates (h2s_email_templates)
+          try {
+            if (!state.legacyEmailTemplates.loaded && !state.legacyEmailTemplates.loading) {
+              ensureLegacyEmailTemplatesLoaded().then(() => {
+                // Only rerender if we're still on this step + email channel.
+                if (String(state.selectedStepId || '') === String(step.campaign_step_id) && state.editor.channel === 'email') {
+                  renderStepEditor();
+                }
+              }).catch(() => {});
+            }
+          } catch {}
+
+          const legacyWrap = el('div', { class: 'stack' }, []);
+          legacyWrap.appendChild(el('div', { class: 'muted', text: 'Legacy email templates' }));
+          legacyWrap.appendChild(el('div', { class: 'help', text: 'Loads from h2s_email_templates (legacy). Applies subject + body to this editor only until you click Save.' }));
+
+          const legacyRow = el('div', { class: 'toolbar', style: 'gap:8px; flex-wrap:wrap; align-items:center' }, []);
+          const legacySel = document.createElement('select');
+          legacySel.className = 'select';
+          legacySel.style.minWidth = '280px';
+          renderLegacyEmailTemplateOptions(legacySel);
+          legacySel.value = String(state.editor.legacy_template_id || '');
+          legacySel.addEventListener('change', () => {
+            state.editor.legacy_template_id = legacySel.value;
+          });
+
+          const btnRefreshLegacy = el('button', { class: 'btn', type: 'button', text: 'Refresh' });
+          btnRefreshLegacy.disabled = !!state.legacyEmailTemplates.loading;
+          btnRefreshLegacy.addEventListener('click', () => {
+            state.legacyEmailTemplates.loaded = false;
+            state.legacyEmailTemplates.loading = false;
+            state.legacyEmailTemplates.templates = [];
+            state.legacyEmailTemplates.loadError = null;
+            ensureLegacyEmailTemplatesLoaded().then(() => renderStepEditor()).catch(showError);
+          });
+
+          const btnLoadLegacy = el('button', { class: 'btn', type: 'button', text: 'Load' });
+          btnLoadLegacy.disabled = !String(legacySel.value || '').trim() || !!state.legacyEmailTemplates.loading;
+          btnLoadLegacy.addEventListener('click', () => {
+            const id = String(legacySel.value || '').trim();
+            if (!id) return toast('Choose a legacy template', 'warn');
+            const tpl = (state.legacyEmailTemplates.templates || []).find((t) => String(t?.id ?? '') === id || String(t?.template_key ?? '') === id);
+            if (!tpl) return toast('Template not found (try Refresh)', 'warn');
+
+            const subject = String(tpl.subject || tpl.name || tpl.template_key || '').trim();
+            const textBody = tpl.text_body != null && String(tpl.text_body).trim()
+              ? String(tpl.text_body).trim()
+              : htmlToText(tpl.html_body || '');
+            const htmlBody = tpl.html_body != null && String(tpl.html_body).trim()
+              ? String(tpl.html_body).trim()
+              : (textBody ? textToBasicHtml(textBody) : '');
+
+            state.editor.subject = subject;
+            state.editor.text_body = textBody;
+            state.editor.html_body = htmlBody;
+
+            // Update inputs immediately if present.
+            try {
+              const subjEl = document.getElementById('stepSubject');
+              if (subjEl) subjEl.value = state.editor.subject;
+              const bodyEl = document.getElementById('stepBody');
+              if (bodyEl) {
+                const emailMode = String(state.editor.email_mode || 'text');
+                bodyEl.value = emailMode === 'html' ? (state.editor.html_body || '') : (state.editor.text_body || '');
+              }
+            } catch {}
+
+            toast('Loaded legacy template', 'ok');
+            renderStepEditor();
+          });
+
+          legacyRow.appendChild(legacySel);
+          legacyRow.appendChild(btnLoadLegacy);
+          legacyRow.appendChild(btnRefreshLegacy);
+          legacyWrap.appendChild(legacyRow);
+
+          // Save current editor as a legacy template
+          const saveRow = el('div', { class: 'toolbar', style: 'gap:8px; flex-wrap:wrap; align-items:center' }, []);
+          const keyInput = el('input', { class: 'input', type: 'text', placeholder: 'template_key (e.g. welcome_email_v1)' });
+          keyInput.style.minWidth = '240px';
+          keyInput.value = String(state.editor.legacy_template_key || '');
+          keyInput.addEventListener('input', () => { state.editor.legacy_template_key = keyInput.value; });
+          const nameInput = el('input', { class: 'input', type: 'text', placeholder: 'Name (optional)' });
+          nameInput.style.minWidth = '200px';
+          nameInput.value = String(state.editor.legacy_template_name || '');
+          nameInput.addEventListener('input', () => { state.editor.legacy_template_name = nameInput.value; });
+
+          const btnSaveLegacy = el('button', { class: 'btn', type: 'button', text: 'Save as legacy' });
+          btnSaveLegacy.addEventListener('click', async () => {
+            const template_key = String(state.editor.legacy_template_key || '').trim();
+            const subject = String(state.editor.subject || '').trim();
+            if (!template_key) return toast('Enter template_key', 'warn');
+            if (!subject) return toast('Email subject is required', 'warn');
+
+            const emailMode = String(state.editor.email_mode || 'text');
+            const text_body = String(state.editor.text_body || '').trim();
+            const html_body = emailMode === 'html'
+              ? String(state.editor.html_body || '').trim()
+              : (text_body ? null : null);
+
+            try {
+              btnSaveLegacy.disabled = true;
+              const saved = await apiJson('/api/legacy-email-templates', 'POST', {
+                template_key,
+                name: String(state.editor.legacy_template_name || '').trim() || null,
+                category: 'crm',
+                subject,
+                text_body: text_body || null,
+                html_body: html_body || null,
+                is_active: true
+              });
+
+              state.legacyEmailTemplates.loaded = false;
+              state.legacyEmailTemplates.loading = false;
+              state.legacyEmailTemplates.templates = [];
+              state.legacyEmailTemplates.loadError = null;
+              await ensureLegacyEmailTemplatesLoaded();
+
+              const newId = String(saved?.template?.id ?? saved?.template?.template_key ?? template_key);
+              state.editor.legacy_template_id = newId;
+              toast('Saved legacy template', 'ok');
+              renderStepEditor();
+            } catch (e) {
+              showError(e);
+            } finally {
+              btnSaveLegacy.disabled = false;
+            }
+          });
+
+          saveRow.appendChild(keyInput);
+          saveRow.appendChild(nameInput);
+          saveRow.appendChild(btnSaveLegacy);
+          legacyWrap.appendChild(saveRow);
+
+          if (state.legacyEmailTemplates.loadError) {
+            legacyWrap.appendChild(el('div', { class: 'help', text: 'Legacy templates load error: ' + String(state.legacyEmailTemplates.loadError) }));
+          }
+
+          dom.stepDetails.appendChild(legacyWrap);
+          dom.stepDetails.appendChild(el('div', { class: 'dividerLine' }));
+
           dom.stepDetails.appendChild(el('div', { class: 'muted', text: 'Subject' }));
           const subjectInput = el('input', { class: 'input', type: 'text', value: state.editor.subject });
           subjectInput.id = 'stepSubject';
@@ -4831,7 +6285,9 @@
 
         const emailMode = state.editor.channel === 'email' ? String(state.editor.email_mode || 'text') : 'text';
 
-        dom.stepDetails.appendChild(el('div', { class: 'muted', text: emailMode === 'html' ? 'HTML body' : 'Message body' }));
+        dom.stepDetails.appendChild(el('div', { class: 'toolbar', style: 'gap:8px; flex-wrap:wrap; align-items:center' }, [
+          el('div', { class: 'muted', text: emailMode === 'html' ? 'HTML body' : 'Message body' })
+        ]));
         const body = document.createElement('textarea');
         body.className = 'input';
         body.id = 'stepBody';
@@ -4842,6 +6298,16 @@
           else state.editor.text_body = body.value;
           renderPreview();
         });
+
+        // Variable insertion for step editor (subject/body).
+        const targets = [];
+        try {
+          const subjEl = document.getElementById('stepSubject');
+          if (subjEl) targets.push(subjEl);
+        } catch {}
+        targets.push(body);
+        const stepVarSel = makeVariableInsertSelect({ targets, placeholder: 'Insert variable…' });
+        dom.stepDetails.appendChild(stepVarSel);
         dom.stepDetails.appendChild(body);
 
         dom.stepDetails.appendChild(el('div', { class: 'dividerLine' }));
@@ -4912,6 +6378,49 @@
         saveBtn.disabled = !!state.saving;
         saveBtn.addEventListener('click', () => saveStepTemplate(step, tmpl).catch(showError));
         actions.appendChild(saveBtn);
+
+        const delBtn = el('button', { class: 'btn danger', type: 'button', text: state.deletingStep ? 'Deleting...' : 'Delete step' });
+        delBtn.disabled = !!state.saving || !!state.deletingStep;
+        delBtn.addEventListener('click', async () => {
+          try {
+            const ok = await modalConfirm({
+              title: 'Delete this step?',
+              text: 'This permanently deletes the step from this journey. This cannot be undone.',
+              okText: 'Delete step',
+              cancelText: 'Cancel',
+              danger: true
+            });
+            if (!ok) return;
+
+            if (state.deletingStep) return;
+            state.deletingStep = true;
+            renderStepEditor();
+
+            const deletedIndex = Number(step.step_index) || 0;
+            const campaignId = String(state.selectedCampaignId || step.campaign_id || '').trim();
+            await apiJson('/api/campaigns', 'POST', { action: 'delete_step', campaign_step_id: String(step.campaign_step_id) });
+            try { clearDraft(String(step.campaign_step_id)); } catch {}
+
+            await loadCampaignDetail(campaignId);
+            const remaining = Array.isArray(state.campaignDetail?.steps) ? state.campaignDetail.steps : [];
+            const next = remaining.find((s) => Number(s.step_index) >= deletedIndex) || remaining[remaining.length - 1] || null;
+            state.selectedStepId = next ? String(next.campaign_step_id) : null;
+            renderTimeline();
+
+            toast('Step deleted', 'ok');
+
+            // Close the editor modal if this is being used inside one.
+            try {
+              state.activeStepModal && state.activeStepModal.destroy();
+            } catch {}
+          } catch (e) {
+            showError(e);
+          } finally {
+            state.deletingStep = false;
+            try { renderStepEditor(); } catch {}
+          }
+        });
+        actions.appendChild(delBtn);
         dom.stepDetails.appendChild(el('div', { class: 'dividerLine' }));
         dom.stepDetails.appendChild(actions);
       }
@@ -4983,12 +6492,97 @@
         const url = '/api/contacts?limit=50' + (qs ? ('&q=' + encodeURIComponent(qs)) : '');
         const data = await apiGet(url);
         state.contacts = Array.isArray(data.contacts) ? data.contacts : [];
+        // Keep the unmapped inbox fresh in contacts view.
+        loadUnmappedSms().catch(() => {});
         renderContactsList();
         if (!state.contacts.length) {
           state.selectedContactId = null;
           state.contactDetail = null;
           renderTimeline();
         }
+      }
+
+      async function loadUnmappedSms(){
+        if (state.view !== 'contacts') return;
+        if (state.isComposingMessage) return;
+        try {
+          const data = await apiGet('/api/unmapped-sms');
+          state.unmappedSmsThreads = Array.isArray(data?.threads) ? data.threads : [];
+          // Refresh left list if we're in contacts view.
+          if (state.view === 'contacts') renderContactsList();
+        } catch {
+          // ignore
+        }
+      }
+
+      async function loadUnmappedSmsThread(phoneDigits){
+        const digits = String(phoneDigits || '').replace(/\D/g, '');
+        if (!digits) return;
+        const data = await apiGet('/api/unmapped-sms?phone=' + encodeURIComponent(digits));
+        state.unmappedThreadDetail = data;
+        state.timelineRenderOpts = { scrollToBottom: false };
+        renderTimeline();
+        state.timelineRenderOpts = null;
+      }
+
+      async function openCreateContactFromPhoneModal(phoneDigits){
+        const digits = String(phoneDigits || '').replace(/\D/g, '');
+        const pretty = digits.length === 10
+          ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+          : (digits.length === 11 && digits.startsWith('1')
+            ? `+1 (${digits.slice(1, 4)}) ${digits.slice(4, 7)}-${digits.slice(7)}`
+            : (digits ? ('+' + digits) : ''));
+
+        return new Promise((resolve) => {
+          const wrap = el('div', { class: 'stack' }, []);
+          const first = el('input', { class: 'input', type: 'text', placeholder: 'First name (optional)' });
+          const last = el('input', { class: 'input', type: 'text', placeholder: 'Last name (optional)' });
+          const email = el('input', { class: 'input', type: 'email', placeholder: 'Email (optional)' });
+          const phone = el('input', { class: 'input', type: 'text', value: pretty || digits, disabled: true });
+          wrap.appendChild(el('div', { class: 'help', text: 'Create a contact so this thread becomes searchable + replyable.' }));
+          wrap.appendChild(first);
+          wrap.appendChild(last);
+          wrap.appendChild(email);
+          wrap.appendChild(phone);
+
+          let saving = false;
+          const m = openModal({
+            title: 'Create contact',
+            body: wrap,
+            closeText: 'Cancel',
+            allowOverlayClose: true,
+            actions: [
+              {
+                text: 'Create',
+                className: 'btn primary',
+                onClick: async () => {
+                  if (saving) return;
+                  saving = true;
+                  try {
+                    const payload = {
+                      first_name: String(first.value || '').trim() || null,
+                      last_name: String(last.value || '').trim() || null,
+                      email: String(email.value || '').trim() || null,
+                      phone: digits
+                    };
+                    const resp = await apiJson('/api/contacts', 'POST', { contact: payload });
+                    if (!resp?.ok || !resp?.contact?.contact_id) throw new Error(resp?.error || 'Failed to create contact');
+                    toast('Contact saved', 'ok');
+                    m.close();
+                    resolve(String(resp.contact.contact_id));
+                  } catch (e) {
+                    showError(e);
+                    saving = false;
+                  }
+                }
+              }
+            ],
+            onBeforeClose: () => {
+              resolve(null);
+              return true;
+            }
+          });
+        });
       }
 
       function openAddContactModal(){
@@ -5065,7 +6659,11 @@
       async function selectContact(contactId){
         state.selectedContactId = String(contactId);
         state.contactDetail = null;
+        state.selectedUnmappedPhone = null;
+        state.unmappedThreadDetail = null;
         renderContactsList();
+
+        stopContactPolling();
 
         dom.timeline.innerHTML = '';
         dom.timeline.appendChild(el('div', { class: 'empty', text: 'Loading thread...' }));
@@ -5075,14 +6673,41 @@
 
         ensureAllTags().catch(() => {});
         await loadContactDetail(state.selectedContactId);
+
+        startContactPolling();
       }
 
-      async function loadContactDetail(contactId){
+      async function selectUnmappedPhone(phoneDigits){
+        const digits = String(phoneDigits || '').replace(/\D/g, '');
+        if (!digits) return;
+        state.selectedUnmappedPhone = digits;
+        state.unmappedThreadDetail = null;
+        state.selectedContactId = null;
+        state.contactDetail = null;
+        renderContactsList();
+
+        stopContactPolling();
+
+        dom.timeline.innerHTML = '';
+        dom.timeline.appendChild(el('div', { class: 'empty', text: 'Loading thread...' }));
+        dom.timelineHeader.textContent = 'Loading…';
+        dom.stepDetails.className = 'empty';
+        dom.stepDetails.textContent = 'Select a contact to view details';
+
+        await loadUnmappedSmsThread(digits);
+        startContactPolling();
+      }
+
+      async function loadContactDetail(contactId, opts = {}){
         const id = String(contactId || '').trim();
         if (!id) return;
+        const force = !!(opts && opts.force);
+        if (state.isComposingMessage && !force) return;
         const data = await apiGet('/api/contacts?contact_id=' + encodeURIComponent(id));
         state.contactDetail = data;
+        state.timelineRenderOpts = { scrollToBottom: !!(opts && opts.scrollToBottom) };
         renderTimeline();
+        state.timelineRenderOpts = null;
       }
 
       async function loadCampaigns(){
@@ -5151,6 +6776,80 @@
           state.campaignMetrics = { ok: false, error: String(e?.message || e || 'Request failed') };
         }
         renderTimeline();
+      }
+
+      async function openLoadJourneyTemplateModal(){
+        if (state.view !== 'journeys') return;
+
+        // Ensure we have campaigns to choose from.
+        if (!Array.isArray(state.campaigns) || !state.campaigns.length) {
+          await loadCampaigns();
+        }
+
+        const all = Array.isArray(state.campaigns) ? state.campaigns.slice() : [];
+        if (!all.length) {
+          toast('No journeys available to use as a template', 'warn');
+          return;
+        }
+
+        function isTemplateLike(c){
+          const settings = c?.settings && typeof c.settings === 'object' ? c.settings : {};
+          if (settings.is_template === true) return true;
+          const name = String(c?.name || '');
+          return /template/i.test(name) || /demo/i.test(name);
+        }
+
+        const templates = all.filter(isTemplateLike);
+        const list = (templates.length ? templates : all)
+          .slice()
+          .sort((a, b) => String(a?.updated_at || '').localeCompare(String(b?.updated_at || '')))
+          .reverse();
+
+        const wrap = el('div', { class: 'stack' }, []);
+        wrap.appendChild(el('div', { class: 'help', text: 'Creates a new Journey by copying an existing template/demo journey.' }));
+
+        const sel = document.createElement('select');
+        sel.className = 'select';
+        sel.appendChild(new Option('Select a template…', ''));
+        list.forEach((c) => {
+          const name = String(c?.name || '(Untitled)');
+          const tag = templates.length ? '' : (isTemplateLike(c) ? ' • TEMPLATE' : '');
+          sel.appendChild(new Option(name + tag, String(c.campaign_id)));
+        });
+        wrap.appendChild(sel);
+
+        let working = false;
+        const m = openModal({
+          title: 'Load template',
+          body: wrap,
+          closeText: 'Cancel',
+          allowOverlayClose: true,
+          actions: [
+            {
+              text: 'Create from template',
+              className: 'btn primary',
+              onClick: async () => {
+                if (working) return;
+                const campaignId = String(sel.value || '').trim();
+                if (!campaignId) return toast('Choose a template', 'warn');
+
+                working = true;
+                try {
+                  const resp = await apiJson('/api/campaigns', 'POST', { action: 'duplicate_campaign', campaign_id: campaignId });
+                  const createdId = resp?.campaign?.campaign_id ? String(resp.campaign.campaign_id) : null;
+                  toast('Template loaded', 'ok');
+                  await loadCampaigns();
+                  if (createdId) await selectCampaign(createdId);
+                  m.destroy();
+                } catch (e) {
+                  showError(e);
+                } finally {
+                  working = false;
+                }
+              }
+            }
+          ]
+        });
       }
 
       async function saveStepTemplate(step, tmpl){
@@ -5672,7 +7371,10 @@
           createCampaign().catch(showError);
         });
 
-        dom.btnTemplate.disabled = true;
+        dom.btnTemplate.disabled = false;
+        dom.btnTemplate.addEventListener('click', () => {
+          openLoadJourneyTemplateModal().catch(showError);
+        });
 
         dom.btnSeed.disabled = false;
         dom.btnSeed.addEventListener('click', () => {

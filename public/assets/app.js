@@ -483,7 +483,7 @@ async function init() {
     submitBtn.textContent = 'Saving…';
 
     try {
-      const r = await fetch('/api/leads', {
+      const r = await fetch(withBase('/api/leads'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)

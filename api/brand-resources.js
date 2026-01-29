@@ -25,7 +25,8 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   try {
-    requireCrmDevAuth(req);
+    const auth = requireCrmDevAuth(req);
+    if (!auth?.ok) return res.status(auth?.status || 401).json({ ok: false, error: auth?.error || 'Unauthorized' });
 
     const supabase = getSupabaseServiceClient();
 

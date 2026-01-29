@@ -107,14 +107,30 @@ export default async function handler(req, res) {
         }));
       } catch (e) {}
 
-      var target = ${JSON.stringify(redirectUrl)};
+      var basePath = '';
+      try {
+        var p = String(window.location.pathname || '');
+        if (p === '/guide' || p.startsWith('/guide/')) basePath = '/guide';
+      } catch (e) {}
+
+      function withBasePath(target) {
+        if (!basePath) return target;
+        if (typeof target !== 'string') return target;
+        if (/^https?:\\/\\//i.test(target)) return target;
+        if (target.startsWith(basePath + '/')) return target;
+        if (target.startsWith('/')) return basePath + target;
+        return basePath + '/' + target;
+      }
+
+      var target = withBasePath(${JSON.stringify(redirectUrl)});
       // Preserve token for pages that want it (like /guide)
       try {
         var u = new URL(target, window.location.origin);
         if (!u.searchParams.get('token')) u.searchParams.set('token', ${JSON.stringify(token)});
         window.location.replace(u.toString());
       } catch (e) {
-        window.location.replace(${JSON.stringify(defaultTarget + '?token=' + encodeURIComponent(token))});
+        var fallbackTarget = withBasePath(${JSON.stringify(defaultTarget)}) + '?token=' + encodeURIComponent(${JSON.stringify(token)});
+        window.location.replace(fallbackTarget);
       }
     })();
   </script>

@@ -4,6 +4,110 @@ import { getClientIp } from './_lib/request.js';
 import { requireCrmDevAuth } from './_lib/auth.js';
 import { upsertContact, audit } from './_lib/crm.js';
 
+function normalizeDigits(phone) {
+  return String(phone || '').replace(/\D/g, '');
+}
+
+async function fetchSmsLogBestEffort(supabase, contact) {
+  const e164 = String(contact?.phone_e164 || '').trim();
+  if (!e164) return [];
+
+  const digits = normalizeDigits(e164);
+  if (!digits) return [];
+
+  const candidates = new Set([digits, e164]);
+  candidates.add(`+${digits}`);
+  if (digits.length === 10) {
+    candidates.add(`1${digits}`);
+    candidates.add(`+1${digits}`);
+  }
+  if (digits.length === 11 && digits.startsWith('1')) {
+    candidates.add(digits.slice(1));
+    candidates.add(`+${digits}`);
+    candidates.add(`+1${digits.slice(1)}`);
+  }
+
+  const selects = [
+    'created_at, sent_at, phone, message_body, message, status, provider_message_id, error_message',
+    'created_at, phone, message_body, message, status, provider_message_id',
+    '*'
+  ];
+
+  for (const sel of selects) {
+    // eslint-disable-next-line no-await-in-loop
+    const { data, error } = await supabase
+      .from('h2s_sms_log')
+      .select(sel)
+      .in('phone', Array.from(candidates))
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (error) continue;
+
+    const rows = Array.isArray(data) ? data : [];
+    return rows.map((r) => {
+      const created_at = r?.sent_at || r?.created_at || null;
+      const text_body = String(r?.message_body || r?.message || '').trim() || '(No body)';
+      const status = String(r?.status || '').trim() || null;
+      return {
+        channel: 'sms',
+        direction: status === 'inbound' ? 'in' : 'out',
+        status,
+        created_at,
+        scheduled_at: created_at,
+        text_body,
+        provider: 'twilio',
+        provider_message_id: r?.provider_message_id || null,
+        outbox_id: null,
+        to_phone_e164: null,
+        to_email: null,
+        subject: null,
+        html_body: null,
+        attempts: null,
+        last_error: r?.error_message || null
+      };
+    });
+  }
+
+  return [];
+}
+
+async function fetchInboundEmailBestEffort(supabase, contact_id) {
+  const id = String(contact_id || '').trim();
+  if (!id) return [];
+
+  // Stored as crm_events so we don't need a new table.
+  // payload: { channel:'email', direction:'in', from_email, to_email, subject, text_body, html_body, provider, provider_message_id }
+  const { data } = await supabase
+    .from('crm_events')
+    .select('occurred_at,payload')
+    .eq('contact_id', id)
+    .eq('event_type', 'message_inbound')
+    .eq('payload->>channel', 'email')
+    .order('occurred_at', { ascending: false })
+    .limit(100);
+
+  const rows = Array.isArray(data) ? data : [];
+  return rows
+    .map((r) => {
+      const p = r?.payload && typeof r.payload === 'object' ? r.payload : {};
+      return {
+        channel: 'email',
+        direction: 'in',
+        created_at: r?.occurred_at || null,
+        status: 'received',
+        provider: p.provider || 'sendgrid',
+        provider_message_id: p.provider_message_id || null,
+        subject: p.subject || null,
+        text_body: p.text_body || null,
+        html_body: p.html_body || null,
+        from_email: p.from_email || null,
+        to_email: p.to_email || null
+      };
+    })
+    .filter((m) => m.created_at);
+}
+
 function parseMoneyToCents(value) {
   if (value == null) return null;
   if (typeof value === 'number' && Number.isFinite(value)) return Math.round(value * 100);
@@ -338,6 +442,33 @@ export default async function handler(req, res) {
       .order('created_at', { ascending: false })
       .limit(100);
 
+    // SMS log (best-effort from legacy log table, inbound + outbound).
+    let smsLog = [];
+    try {
+      smsLog = await fetchSmsLogBestEffort(supabase, contact);
+    } catch {
+      smsLog = [];
+    }
+
+    // Inbound Email (best-effort from crm_events webhook log).
+    let inboundEmail = [];
+    try {
+      inboundEmail = await fetchInboundEmailBestEffort(supabase, contact_id);
+    } catch {
+      inboundEmail = [];
+    }
+
+    const outboxProviderIds = new Set(
+      (messages || []).map((m) => String(m?.provider_message_id || '').trim()).filter(Boolean)
+    );
+    const dedupedSmsLog = (smsLog || []).filter((m) => {
+      const id = String(m?.provider_message_id || '').trim();
+      return !id || !outboxProviderIds.has(id);
+    });
+
+    const mergedMessages = (messages || []).concat(dedupedSmsLog, inboundEmail || []).slice();
+    mergedMessages.sort((a, b) => String(b?.created_at || '').localeCompare(String(a?.created_at || '')));
+
     let message_events = [];
     const outboxIds = Array.from(new Set((messages || []).map((m) => m?.outbox_id).filter(Boolean)));
     if (outboxIds.length) {
@@ -367,7 +498,7 @@ export default async function handler(req, res) {
       value_items,
       tags: (tags || []).map((r) => r.crm_tags).filter(Boolean),
       categories: (categories || []).map((r) => r.crm_categories).filter(Boolean),
-      messages: messages || [],
+      messages: mergedMessages,
       message_events,
       enrollments: enrollments || []
     });

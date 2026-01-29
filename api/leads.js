@@ -14,7 +14,7 @@ import { getSupabaseServiceClient } from './_lib/supabase.js';
 import { getClientIp, getBaseUrl } from './_lib/request.js';
 import { checkRateLimit } from './_lib/rateLimit.js';
 import { sendLeadSms, sendLeadEmail } from './_lib/messaging.js';
-import { ingestCrmEvent } from './_lib/campaign-engine.js';
+import { ingestCrmEvent, ingestCrmEventForContactId } from './_lib/campaign-engine.js';
 
 const RATE_LIMIT = {
   windowMs: 60 * 60 * 1000,
@@ -339,6 +339,7 @@ export default async function handler(req, res) {
     try {
       const wanted = Array.from(new Set((intents || []).map((x) => String(x || '').trim()).filter(Boolean))).slice(0, 24);
       if (wanted.length) {
+        const tagSource = String(body.source || body.frontend || body.front_end || 'website').trim() || 'website';
         let contactRow = null;
         const { data: byEmail } = await supabase
           .from('crm_contacts')
@@ -367,6 +368,28 @@ export default async function handler(req, res) {
             if (!tag?.tag_id) continue;
             await addContactTag(supabase, { contact_id: contactRow.contact_id, tag_id: tag.tag_id });
             added.push({ tag_id: tag.tag_id, unique_key: tag.unique_key, name: tag.name });
+
+            // Trigger tag-based journeys (non-blocking).
+            try {
+              await ingestCrmEventForContactId({
+                contact_id: String(contactRow.contact_id),
+                event_type: 'tag_added',
+                source: tagSource,
+                payload: {
+                  tag_id: String(tag.tag_id),
+                  tag_key: tag.unique_key ? String(tag.unique_key) : null,
+                  tag_name: tag.name ? String(tag.name) : null
+                },
+                idempotency_key: `tag_added:${String(contactRow.contact_id)}:${String(tag.tag_id)}`,
+                base_url: baseUrl,
+                ip,
+                userAgent: req.headers['user-agent'] || null,
+                actor_type: 'system',
+                actor_id: 'api.leads'
+              });
+            } catch {
+              // ignore
+            }
           }
           auto_tags = { ok: true, contact_id: String(contactRow.contact_id), tags: added };
         } else {
